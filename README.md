@@ -56,6 +56,36 @@ git commit -m "Lock tool versions"
 git push
 ```
 
+## Updating an existing machine
+
+First pull the current config into the adopted clone and apply it:
+
+```sh
+mise bootstrap --update
+```
+
+Plain `mise bootstrap` does **not** pull; without `--update` the machine keeps
+using the commit it already has.
+
+Then update the three layers separately:
+
+```sh
+mise bootstrap                                         # install anything newly declared, no upgrades
+mise upgrade                                           # upgrade [tools] only
+mise bootstrap packages upgrade --manager flatpak-user # Zed + Gear Lever via flatpak update
+rpm-ostree upgrade                                     # base image + layered libatomic, then reboot
+```
+
+Do **not** use `mise bootstrap --upgrade` on an Atomic host. It runs the package
+upgrade step across all managers, including `dnf:`, and layered packages cannot
+be upgraded individually — mise fails with a hint to run `rpm-ostree upgrade`.
+That is expected: `libatomic` updates together with the base image.
+
+If you want the full bootstrap phases in one run but still avoid the dnf upgrade,
+use `mise bootstrap --upgrade --skip packages` followed by
+`mise bootstrap packages apply`. `apply` installs missing packages without
+upgrading installed ones.
+
 ## What is managed
 
 - `mise.toml` — tools, the `libatomic` rpm-ostree layer, Zed and Gear Lever via
