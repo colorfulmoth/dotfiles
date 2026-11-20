@@ -26,6 +26,8 @@ claude-code = "latest"
 opencode = "latest"
 deno = "latest"
 wrangler = "latest"
+aws-cli = "latest"
+neovim = "latest"
 
 # Proton Pass CLI (release binaries, not ubi/brew/cargo).
 [tools."github:protonpass/pass-cli"]
