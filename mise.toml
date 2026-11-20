@@ -64,6 +64,7 @@ scope = "user"
 command = "~/.local/bin/mise exec -- pass-cli ssh-agent start --socket-path %h/.ssh/proton-pass-agent.sock"
 restart = "on-failure"
 requires_tools = true
+environment = { PROTON_PASS_LINUX_KEYRING = "dbus" }
 
 # Ported from the existing ~/.bashrc.d/alias.sh.
 [shell_alias]

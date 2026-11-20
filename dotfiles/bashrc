@@ -27,6 +27,9 @@ if command -v starship >/dev/null 2>&1; then
   eval "$(starship init bash)"
 fi
 
+# Keep pass-cli's local key in the D-Bus Secret Service; the kernel default is wiped on reboot.
+export PROTON_PASS_LINUX_KEYRING=dbus
+
 # Proton Pass CLI's standalone SSH agent socket.
 if [ -S "$HOME/.ssh/proton-pass-agent.sock" ] && [ -z "${SSH_AUTH_SOCK:-}" ]; then
   export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
