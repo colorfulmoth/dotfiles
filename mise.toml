@@ -2,6 +2,11 @@
 # After `mise bootstrap --adopt <owner>/<repo>` this file becomes the
 # global config at ~/.config/mise/config.toml.
 
+[settings]
+# On Atomic Fedora, let mise layer dnf: packages with rpm-ostree instead of
+# failing on the read-only /usr. Layered packages take effect after a reboot.
+system_packages.ostree = "layer"
+
 [tools]
 node = "24"
 pnpm = "latest"
@@ -29,30 +34,25 @@ asset_pattern = 'pass-cli-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}'
 format = "raw"
 bin = "pass-cli"
 
-# Orca IDE as a mise-managed AppImage.
-[tools."github:stablyai/orca"]
-version = "latest"
-format = "raw"
-bin = "orca"
-os = "linux"
-
-[tools."github:stablyai/orca".platforms]
-linux-x64 = { asset_pattern = "orca-linux.AppImage" }
-linux-arm64 = { asset_pattern = "orca-linux-arm64.AppImage" }
-
 # Both shell startup files are owned by [dotfiles], so mise writes no
 # activation blocks into them; dotfiles/bashrc does it explicitly.
 [bootstrap.mise_shell_activate]
 bashrc = false
 bash_profile = false
 
-# Flathub at user scope is needed before the packages step installs Zed.
-# Idempotent, so it is safe on every bootstrap run.
+# Flathub at user scope is needed before the packages step installs the
+# Flatpak apps. Idempotent, so it is safe on every bootstrap run.
 [bootstrap.hooks]
 pre-packages = 'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo'
 
 [bootstrap.packages]
+# Fedora Atomic images lack libatomic, which mise-managed node links against.
+# mise layers it with one `rpm-ostree install --idempotent --allow-inactive`
+# transaction; it becomes active after a reboot.
+"dnf:libatomic" = "latest"
+# User-scope Flatpaks: no polkit prompt. Gear Lever owns all AppImage management.
 "flatpak-user:dev.zed.Zed" = "latest"
+"flatpak-user:it.mijorus.gearlever" = "latest"
 
 # On Linux this writes ~/.config/systemd/user/dev.mise.proton-pass-agent.service.
 # The service has no shell mise activation, hence the absolute mise path.

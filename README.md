@@ -1,7 +1,10 @@
 # <owner>/<repo>
 
-Home setup for Bluefin/Fedora, driven entirely by [mise](https://mise.jdx.dev).
-Nothing here needs a traditional package manager beyond what mise calls itself.
+Home setup for Fedora Cosmic Atomic / Bluefin, driven by [mise](https://mise.jdx.dev).
+mise manages the CLI tools, the Flatpak apps, the Proton Pass SSH-agent service,
+and the one layered system library we need (`libatomic`). AppImages are not
+managed here — [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) owns
+those on each machine.
 
 ## Fresh machine
 
@@ -15,7 +18,24 @@ mise bootstrap --adopt <owner>/<repo>
 `--adopt` clones this repository to `~/.config/mise` and applies the full
 bootstrap. Add `--yes` to skip confirmation prompts in non-interactive runs.
 
-After the first bootstrap:
+### First boot: the libatomic reboot
+
+Atomic Fedora images do not ship `libatomic`, which the mise-managed `node`
+binary needs. The bootstrap layers it with `rpm-ostree install` (mise's `dnf:`
+manager with `system_packages.ostree = "layer"`) and prints a **reboot notice**.
+The layer only becomes active after a reboot, so:
+
+1. Let the first bootstrap finish. If a tool install complains about
+   `libatomic.so.1` being missing, that is expected at this point.
+2. Reboot the machine.
+3. Re-run the bootstrap so any tool install that tripped over the missing
+   library completes: `mise bootstrap`.
+4. Confirm the layer is live: `rpm -q libatomic && node --version`.
+
+Subsequent bootstraps are normal — `mise bootstrap packages status` reports the
+package as installed once the reboot has happened.
+
+After the first bootstrap (and the reboot above):
 
 ```sh
 pass-cli login                                        # one-time; fills the OS keychain
@@ -38,8 +58,9 @@ git push
 
 ## What is managed
 
-- `mise.toml` — tools, Zed via Flathub, the Proton Pass SSH-agent user service,
-  shell aliases, and dotfile entries.
+- `mise.toml` — tools, the `libatomic` rpm-ostree layer, Zed and Gear Lever via
+  Flathub, the Proton Pass SSH-agent user service, shell aliases, and dotfile
+  entries.
 - `dotfiles/bashrc`, `dotfiles/bash_profile` — copied into `$HOME`.
 - `dotfiles/bashrc.d/` — symlinked file-by-file into `~/.bashrc.d`.
 - `dotfiles/ssh/config` — copied to `~/.ssh/config` (`0600`).
@@ -47,6 +68,12 @@ git push
 
 Machine-local shell extras can go in `~/.bashrc.local` or `~/.bash_profile.local`;
 the managed shell files source them when present.
+
+## AppImages
+
+No AppImage is installed or managed by mise. Gear Lever is installed as a
+user-scope Flatpak and is the single place to add, update, and launch AppImages
+on this machine (it generates desktop entries and app metadata for them).
 
 ## Secrets
 
@@ -60,10 +87,13 @@ systemd user unit. `PULUMI_CONFIG_PASSPHRASE_FILE` is only a path to a local fil
 mise bootstrap --dry-run
 mise bootstrap status
 mise bootstrap packages status
+mise bootstrap packages apply --manager dnf --dry-run
+rpm -q libatomic
+rpm-ostree status                    # shows the layered package / pending reboot
 mise dot status
 mise bootstrap services status
 systemctl --user status dev.mise.proton-pass-agent.service
 journalctl --user -u dev.mise.proton-pass-agent.service -n 50
-flatpak list --user --columns=application
+flatpak list --user --columns=application   # expect dev.zed.Zed, it.mijorus.gearlever
 mise doctor
 ```
