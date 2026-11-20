@@ -48,11 +48,40 @@ bash_profile = false
 [bootstrap.hooks]
 pre-packages = 'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo'
 
+# rpm-ostree cannot import keys (read-only rpmdb) and mishandles remote gpgkey
+# URLs, so ship the public key locally and reference it from the repo file.
+[bootstrap.files."/etc/pki/rpm-gpg/microsoft.asc"]
+source = "files/microsoft.asc"
+owner = "root"
+group = "root"
+mode = "0644"
+phase = "pre-packages"
+os = "linux"
+
+[bootstrap.files."/etc/yum.repos.d/vscode.repo"]
+owner = "root"
+group = "root"
+mode = "0644"
+phase = "pre-packages"
+os = "linux"
+content = """
+[code]
+name=Visual Studio Code
+baseurl=https://packages.microsoft.com/yumrepos/vscode
+enabled=1
+autorefresh=1
+type=rpm-md
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
+"""
+
 [bootstrap.packages]
 # Fedora Atomic images lack libatomic, which mise-managed node links against.
 # mise layers it with one `rpm-ostree install --idempotent --allow-inactive`
 # transaction; it becomes active after a reboot.
 "dnf:libatomic" = "latest"
+# VS Code from Microsoft's repo, layered via the same rpm-ostree transaction.
+"dnf:code" = "latest"
 # User-scope Flatpaks: no polkit prompt. Gear Lever owns all AppImage management.
 "flatpak-user:dev.zed.Zed" = "latest"
 "flatpak-user:it.mijorus.gearlever" = "latest"
