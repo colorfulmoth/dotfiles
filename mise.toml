@@ -1,0 +1,83 @@
+# Home setup for <owner>/<repo>.
+# After `mise bootstrap --adopt <owner>/<repo>` this file becomes the
+# global config at ~/.config/mise/config.toml.
+
+[tools]
+node = "24"
+pnpm = "latest"
+go = "1.25"
+python = "3.13"
+ruby = "3.4"
+cloudflared = "latest"
+starship = "latest"
+eza = "latest"
+gh = "latest"
+glab = "latest"
+ripgrep = "latest"
+pulumi = "latest"
+fd = "latest"
+antigravity-cli = "latest"
+claude-code = "latest"
+opencode = "latest"
+deno = "latest"
+wrangler = "latest"
+
+# Proton Pass CLI (release binaries, not ubi/brew/cargo).
+[tools."github:protonpass/pass-cli"]
+version = "latest"
+asset_pattern = 'pass-cli-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}'
+format = "raw"
+bin = "pass-cli"
+
+# Orca IDE as a mise-managed AppImage.
+[tools."github:stablyai/orca"]
+version = "latest"
+format = "raw"
+bin = "orca"
+os = "linux"
+
+[tools."github:stablyai/orca".platforms]
+linux-x64 = { asset_pattern = "orca-linux.AppImage" }
+linux-arm64 = { asset_pattern = "orca-linux-arm64.AppImage" }
+
+# Both shell startup files are owned by [dotfiles], so mise writes no
+# activation blocks into them; dotfiles/bashrc does it explicitly.
+[bootstrap.mise_shell_activate]
+bashrc = false
+bash_profile = false
+
+# Flathub at user scope is needed before the packages step installs Zed.
+# Idempotent, so it is safe on every bootstrap run.
+[bootstrap.hooks]
+pre-packages = 'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo'
+
+[bootstrap.packages]
+"flatpak-user:dev.zed.Zed" = "latest"
+
+# On Linux this writes ~/.config/systemd/user/dev.mise.proton-pass-agent.service.
+# The service has no shell mise activation, hence the absolute mise path.
+[bootstrap.services.proton-pass-agent]
+scope = "user"
+command = "~/.local/bin/mise exec -- pass-cli ssh-agent start --socket-path %h/.ssh/proton-pass-agent.sock"
+restart = "on-failure"
+requires_tools = true
+
+# Ported from the existing ~/.bashrc.d/alias.sh.
+[shell_alias]
+ls = "eza -lh --sort=type --git"
+lsa = "eza -lha --sort=type --git"
+bastion = "ssh -L 127.0.0.1:3306:db-proxy.example.com:3306 user@bastion"
+
+[dotfiles]
+"~/.bashrc" = { source = "dotfiles/bashrc", mode = "copy" }
+"~/.bash_profile" = { source = "dotfiles/bash_profile", mode = "copy" }
+"~/.bashrc.d" = { source = "dotfiles/bashrc.d", mode = "symlink-each" }
+"~/.ssh" = { permissions = "0700" }
+"~/.ssh/config" = { source = "dotfiles/ssh/config", mode = "copy", permissions = "0600" }
+"~/.ssh/config.d" = { permissions = "0700" }
+"~/.ssh/config.d/example.conf" = { source = "dotfiles/ssh/config.d/example.conf", mode = "copy", permissions = "0600" }
+
+[tasks.bootstrap]
+run = [
+  "install -d -m 700 ~/.ssh ~/.ssh/config.d",
+]

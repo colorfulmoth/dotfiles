@@ -1,0 +1,11 @@
+# ~/.ssh/config — managed by mise from <owner>/<repo>.
+# Do not edit the live file; edit this source in the repo instead.
+# Host-specific entries belong in ~/.ssh/config.d/*.conf (local to each machine).
+
+# First-value-wins in OpenSSH, so local host blocks can override the defaults below.
+Include ~/.ssh/config.d/*.conf
+
+Host *
+    IdentityAgent ~/.ssh/proton-pass-agent.sock
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
