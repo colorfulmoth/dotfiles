@@ -110,12 +110,9 @@ No private keys, tokens, or passphrase files are stored here. SSH keys live in
 the Proton Pass vault and are exposed by the `dev.mise.proton-pass-agent.service`
 systemd user unit. `PULUMI_CONFIG_PASSPHRASE_FILE` is only a path to a local file.
 
-`pass-cli` keeps its session key in the D-Bus Secret Service
-(`PROTON_PASS_LINUX_KEYRING=dbus`, set in `bashrc` and the agent service), so a
-login survives reboot. The Secret Service must be running and unlocked at login;
-with a locked keyring `pass-cli` fails rather than falling back. Switching to this
-backend forces one `pass-cli logout --force` followed by `pass-cli login`, because
-the previous session key was held in the kernel keyring, which is wiped on reboot.
+`pass-cli` keeps its vault session in the desktop Secret Service (KDE Wallet on
+KDE Plasma). The session is unlocked by the desktop login and is never written
+to this repo.
 
 ## Verify
 
