@@ -47,15 +47,11 @@ Copy any host blocks you need into `~/.ssh/config.d/*.conf`. The repo owns only
 the global SSH defaults and the `Include` line, so local host files are never
 overwritten.
 
-Once the first run succeeds, commit the generated `mise.lock` for reproducibility:
+## Versions
 
-```sh
-cd ~/.config/mise
-mise lock
-git add mise.lock
-git commit -m "Lock tool versions"
-git push
-```
+Tools use `latest` on purpose. Different machines can resolve different versions
+at different times, and that is fine. Do not commit `mise.lock`; each machine
+tracks its own current versions. Use `mise upgrade` to move one machine forward.
 
 ## Updating an existing machine
 
