@@ -80,11 +80,17 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 # mise layers it with one `rpm-ostree install --idempotent --allow-inactive`
 # transaction; it becomes active after a reboot.
 "dnf:libatomic" = "latest"
+# VS Code requires us to install openssl3-libs to sign extensions, but
+# Fedora Atomic uses openssl4-libs
+"dnf:openssl3-libs" = "latest"
 # VS Code from Microsoft's repo, layered via the same rpm-ostree transaction.
 "dnf:code" = "latest"
 # User-scope Flatpaks: no polkit prompt. Gear Lever owns all AppImage management.
 "flatpak-user:dev.zed.Zed" = "latest"
 "flatpak-user:it.mijorus.gearlever" = "latest"
+# Work Flatpaks: Slack and Google Chrome
+"flatpak-user:com.slack.Slack" = "latest"
+"flatpak-user:com.google.Chrome" = "latest"
 
 # On Linux this writes ~/.config/systemd/user/dev.mise.proton-pass-agent.service.
 # The service has no shell mise activation, hence the absolute mise path.
