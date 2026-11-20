@@ -21,14 +21,8 @@ if [ -f "$HOME/.bash_profile.local" ]; then
   . "$HOME/.bash_profile.local"
 fi
 
-# Optional vendor/tool hooks — only sourced when present on this machine.
-if [ -f "$HOME/.cargo/env" ]; then
-  . "$HOME/.cargo/env"
-fi
+# Login-shell-only hook; cargo and vite-plus are sourced by ~/.bashrc.
 if [ -d "$HOME/.local/share/JetBrains/Toolbox/scripts" ]; then
   PATH="$PATH:$HOME/.local/share/JetBrains/Toolbox/scripts"
   export PATH
-fi
-if [ -f "$HOME/.config/vite-plus/env" ]; then
-  . "$HOME/.config/vite-plus/env"
 fi

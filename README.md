@@ -51,6 +51,7 @@ Once the first run succeeds, commit the generated `mise.lock` for reproducibilit
 
 ```sh
 cd ~/.config/mise
+mise lock
 git add mise.lock
 git commit -m "Lock tool versions"
 git push
@@ -97,7 +98,8 @@ upgrading installed ones.
 - `dotfiles/ssh/config.d/example.conf` — a template; other files there are left alone.
 
 Machine-local shell extras can go in `~/.bashrc.local` or `~/.bash_profile.local`;
-the managed shell files source them when present.
+the managed shell files source them when present. The `bastion` SSH alias lives
+there too, since it is specific to one machine.
 
 ## AppImages
 

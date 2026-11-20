@@ -1,0 +1,15 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: bash -n dotfiles/bashrc dotfiles/bash_profile dotfiles/bashrc.d/*.sh
+      - name: TOML syntax
+        run: python3 -c 'import tomllib, pathlib; tomllib.loads(pathlib.Path("mise.toml").read_text())'
