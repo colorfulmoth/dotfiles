@@ -2,14 +2,7 @@
 # After `mise bootstrap --adopt <owner>/<repo>` this file becomes the
 # global config at ~/.config/mise/config.toml.
 
-[settings]
-# On Atomic Fedora, let mise layer dnf: packages with rpm-ostree instead of
-# failing on the read-only /usr. Layered packages take effect after a reboot.
-system_packages.ostree = "layer"
-
 [tools]
-node = "24"
-pnpm = "latest"
 go = "1.25"
 python = "3.13"
 ruby = "3.4"
@@ -28,6 +21,8 @@ deno = "latest"
 wrangler = "latest"
 aws-cli = "latest"
 neovim = "latest"
+# Vite+ manages Node; do not add node or pnpm here.
+viteplus = "latest"
 
 # Proton Pass CLI (release binaries, not ubi/brew/cargo).
 [tools."github:protonpass/pass-cli"]
@@ -48,10 +43,6 @@ bash_profile = false
 pre-packages = 'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo'
 
 [bootstrap.packages]
-# Fedora Atomic images lack libatomic, which mise-managed node links against.
-# mise layers it with one `rpm-ostree install --idempotent --allow-inactive`
-# transaction; it becomes active after a reboot.
-"dnf:libatomic" = "latest"
 # User-scope Flatpaks: no polkit prompt. Gear Lever owns all AppImage management.
 "flatpak-user:dev.zed.Zed" = "latest"
 "flatpak-user:it.mijorus.gearlever" = "latest"
