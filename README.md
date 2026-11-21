@@ -15,6 +15,7 @@ This repo is private, so the first clone must authenticate over SSH with your
 personal GitHub key. `gh` is not used at all — it stays reserved for work.
 
 ```sh
+set -e
 curl -fsSL https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
 mise self-update
@@ -84,7 +85,7 @@ cd ~/.config/mise
 git-ssh-identity personal dotfiles@example.com              # bind this repo to the personal key
 ```
 
-`git-ssh-identity <name> [email]` reads `~/.ssh/proton-pass/<name>.pub` and sets
+`git-ssh-identity <name> <email>` reads `~/.ssh/proton-pass/<name>.pub` and sets
 `user.signingkey` and a `core.sshCommand` that offers only that key. Use a
 different name in work repos, e.g. `git-ssh-identity work you@example.com`.
 

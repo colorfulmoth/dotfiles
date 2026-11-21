@@ -156,9 +156,12 @@ printf '%s\n' "$keys" | while IFS= read -r line; do
     [ -n "$name" ] || continue
     file=$(printf '%s' "$name" | tr ' /' '__')
     printf '%s\n' "$line" > "$tmp/$file.pub"
+    chmod 600 "$tmp/$file.pub"
 done
-cp "$tmp"/*.pub "$dir"/
-chmod 600 "$dir"/*.pub
+for f in "$tmp"/*.pub; do
+    [ -f "$f" ] || continue
+    cp "$f" "$dir"/
+done
 '''
 
 [tasks.bootstrap]

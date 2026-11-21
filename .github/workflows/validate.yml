@@ -21,7 +21,8 @@ jobs:
           scripts = []
           for group in cfg.get("bootstrap", {}).get("hooks", {}).values():
               scripts.extend([group] if isinstance(group, str) else group)
-          scripts.extend(t["run"] for t in cfg.get("tasks", {}).values())
+          scripts.extend(t["run"] for t in cfg.get("tasks", {}).values()
+                         if isinstance(t.get("run"), str))
           for script in scripts:
               subprocess.run(["sh", "-n"], input=script, text=True, check=True)
           PY
