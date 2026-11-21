@@ -117,7 +117,7 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 "flatpak-user:com.google.Chrome" = "latest"
 
 # On Linux this writes ~/.config/systemd/user/dev.mise.proton-pass-agent.service.
-# The service has no shell mise activation, hence the absolute mise path.
+# The service has no shell mise activation; mise expands ~ when writing the unit.
 [bootstrap.services.proton-pass-agent]
 scope = "user"
 command = "~/.local/bin/mise exec -- pass-cli ssh-agent start --socket-path %h/.ssh/proton-pass-agent.sock"
@@ -145,6 +145,9 @@ run = '''
 set -eu
 sock="$HOME/.ssh/proton-pass-agent.sock"
 dir="$HOME/.ssh/proton-pass"
+i=0
+while [ ! -S "$sock" ] && [ "$i" -lt 10 ]; do sleep 0.2; i=$((i+1)); done
+[ -S "$sock" ] || { printf 'ssh-keys-sync: no agent socket %s\n' "$sock" >&2; exit 1; }
 keys=$(ssh-add -S "$sock" -L 2>/dev/null || true)
 [ -n "$keys" ] || { printf 'ssh-keys-sync: no keys in the pass-cli agent yet; skipping\n' >&2; exit 0; }
 install -d -m 700 "$dir"

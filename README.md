@@ -45,7 +45,7 @@ export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
 ```
 
 If `ssh-add -L` is empty right after starting the temporary agent, wait a moment
-for the vault to load and retry. `--adopt` clones this repository to
+for the vault to load, then re-run this block from the top. `--adopt` clones this repository to
 `~/.config/mise` and applies the full bootstrap. Add `--yes` to skip confirmation
 prompts in non-interactive runs.
 
@@ -86,8 +86,9 @@ git-ssh-identity personal dotfiles@example.com              # bind this repo to 
 ```
 
 `git-ssh-identity <name> <email>` reads `~/.ssh/proton-pass/<name>.pub` and sets
-`user.signingkey` and a `core.sshCommand` that offers only that key. Use a
-different name in work repos, e.g. `git-ssh-identity work you@example.com`.
+`user.signingkey` and a `core.sshCommand` that offers only that key. Spaces and
+slashes in `<name>` become `_` in the filename. Use a different name in work
+repos, e.g. `git-ssh-identity work you@example.com`.
 
 Copy any host blocks you need into `~/.ssh/config.d/*.conf`. The repo owns only
 the global SSH defaults and the `Include` line, so local host files are never
