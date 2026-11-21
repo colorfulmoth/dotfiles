@@ -1,7 +1,8 @@
 # SSH keys live only in the Proton Pass agent. Public selectors are generated
 # from it by `mise run ssh-keys-sync` into ~/.ssh/proton-pass/<comment>.pub.
 git-ssh-identity () {
-    local name="$1" email="$2" pub="$HOME/.ssh/proton-pass/$1.pub"
+    local name="$1" email="$2" pub
+    pub="$HOME/.ssh/proton-pass/$(printf '%s' "$name" | tr ' /' '__').pub"
     if [ -z "$name" ] || [ -z "$email" ] || [ ! -f "$pub" ]; then
         printf 'git-ssh-identity: need a key name, an email, and a matching ~/.ssh/proton-pass/<name>.pub (run `mise run ssh-keys-sync`)\n' >&2
         return 1

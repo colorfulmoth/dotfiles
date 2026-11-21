@@ -15,7 +15,6 @@ This repo is private, so the first clone must authenticate over SSH with your
 personal GitHub key. `gh` is not used at all — it stays reserved for work.
 
 ```sh
-set -e
 curl -fsSL https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
 mise self-update
@@ -32,7 +31,7 @@ export SSH_AUTH_SOCK="$HOME/.ssh/bootstrap-agent.sock"
 
 # Only the personal key is needed for the first clone; bootstrap writes the rest.
 install -d -m 700 "$HOME/.ssh/proton-pass"
-ssh-add -L | grep ' personal$' > "$HOME/.ssh/proton-pass/personal.pub"
+ssh-add -L | grep -m1 ' personal$' > "$HOME/.ssh/proton-pass/personal.pub" || exit 1
 chmod 600 "$HOME/.ssh/proton-pass/personal.pub"
 
 # Clone + bootstrap, forcing only the personal key for this private clone.
@@ -75,7 +74,8 @@ Layers only become active after a reboot, so:
 Subsequent bootstraps are normal — `mise bootstrap packages status` reports the
 packages as installed once the reboot has happened.
 
-After the first bootstrap (and the reboot above):
+After the first bootstrap (and the reboot above), open a new shell first —
+`git-ssh-identity` is a shell function loaded by `~/.bashrc`:
 
 ```sh
 pass-cli login                                        # if not already done above
@@ -95,9 +95,10 @@ overwritten.
 
 ## Versions
 
-Tools use `latest` on purpose. Different machines can resolve different versions
-at different times, and that is fine. Do not commit `mise.lock`; each machine
-tracks its own current versions. Use `mise upgrade` to move one machine forward.
+All tools use `latest` except Node, which uses `lts` (the current long-term
+support release). Different machines can resolve different versions at different
+times, and that is fine. Do not commit `mise.lock`; each machine tracks its own
+current versions. Use `mise upgrade` to move one machine forward.
 
 ## Updating an existing machine
 

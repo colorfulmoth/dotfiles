@@ -26,3 +26,23 @@ jobs:
           for script in scripts:
               subprocess.run(["sh", "-n"], input=script, text=True, check=True)
           PY
+      - name: SSH selector sync
+        run: |
+          tmp=$(mktemp -d)
+          mkdir -p "$tmp/bin" "$tmp/home/.ssh/proton-pass"
+          python3 - <<'PY' > "$tmp/task.sh"
+          import tomllib
+          print(tomllib.load(open("mise.toml", "rb"))["tasks"]["ssh-keys-sync"]["run"])
+          PY
+          cat > "$tmp/bin/ssh-add" <<'SH'
+          #!/bin/sh
+          printf 'ssh-ed25519 AAAA work\nssh-ed25519 BBBB personal\n'
+          SH
+          chmod +x "$tmp/bin/ssh-add"
+          printf 'stale\n' > "$tmp/home/.ssh/proton-pass/stale.pub"
+          HOME="$tmp/home" PATH="$tmp/bin:$PATH" sh "$tmp/task.sh"
+          [ "$(ls -A "$tmp/home/.ssh/proton-pass" | sort | tr '\n' ' ')" = "personal.pub work.pub " ]
+          printf '#!/bin/sh\nprintf "ssh-ed25519 CCCC\\n"\n' > "$tmp/bin/ssh-add"
+          printf 'keep\n' > "$tmp/home/.ssh/proton-pass/keep.pub"
+          HOME="$tmp/home" PATH="$tmp/bin:$PATH" sh "$tmp/task.sh"
+          [ -f "$tmp/home/.ssh/proton-pass/keep.pub" ]
