@@ -38,6 +38,7 @@ fi
 # User aliases and functions (symlinked from the repo).
 if [ -d "$HOME/.bashrc.d" ]; then
   for rc in "$HOME"/.bashrc.d/*; do
+    [ "${rc##*.}" = sh ] || continue
     if [ -f "$rc" ]; then
       . "$rc"
     fi

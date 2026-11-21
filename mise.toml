@@ -10,9 +10,9 @@ system_packages.ostree = "layer"
 [tools]
 # Node is the runtime Vite+'s vp command needs.
 node = "lts"
-go = "1.25"
-python = "3.13"
-ruby = "3.4"
+go = "latest"
+python = "latest"
+ruby = "latest"
 cloudflared = "latest"
 starship = "latest"
 eza = "latest"
@@ -124,7 +124,6 @@ command = "~/.local/bin/mise exec -- pass-cli ssh-agent start --socket-path %h/.
 restart = "on-failure"
 requires_tools = true
 
-# Ported from the existing ~/.bashrc.d/alias.sh.
 [shell_alias]
 ls = "eza -lh --sort=type --git"
 lsa = "eza -lha --sort=type --git"
@@ -158,7 +157,6 @@ printf '%s\n' "$keys" | while IFS= read -r line; do
     file=$(printf '%s' "$name" | tr ' /' '__')
     printf '%s\n' "$line" > "$tmp/$file.pub"
 done
-rm -f "$dir"/*.pub
 cp "$tmp"/*.pub "$dir"/
 chmod 600 "$dir"/*.pub
 '''

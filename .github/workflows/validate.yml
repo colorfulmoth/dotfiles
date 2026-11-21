@@ -13,3 +13,15 @@ jobs:
         run: bash -n dotfiles/bashrc dotfiles/bash_profile dotfiles/bashrc.d/*.sh
       - name: TOML syntax
         run: python3 -c 'import tomllib, pathlib; tomllib.loads(pathlib.Path("mise.toml").read_text())'
+      - name: Embedded shell syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, tomllib
+          cfg = tomllib.loads(pathlib.Path("mise.toml").read_text())
+          scripts = []
+          for group in cfg.get("bootstrap", {}).get("hooks", {}).values():
+              scripts.extend([group] if isinstance(group, str) else group)
+          scripts.extend(t["run"] for t in cfg.get("tasks", {}).values())
+          for script in scripts:
+              subprocess.run(["sh", "-n"], input=script, text=True, check=True)
+          PY

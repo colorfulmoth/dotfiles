@@ -29,14 +29,10 @@ mise exec github:protonpass/pass-cli@latest -- \
   --pid-file "$HOME/.ssh/bootstrap-agent.pid"
 export SSH_AUTH_SOCK="$HOME/.ssh/bootstrap-agent.sock"
 
-# Materialize every agent key as a public selector (no private key on disk).
+# Only the personal key is needed for the first clone; bootstrap writes the rest.
 install -d -m 700 "$HOME/.ssh/proton-pass"
-ssh-add -L | while IFS= read -r line; do
-  name=$(printf '%s\n' "$line" | cut -d' ' -f3-)
-  [ -n "$name" ] || continue
-  printf '%s\n' "$line" > "$HOME/.ssh/proton-pass/$(printf '%s' "$name" | tr ' /' '__').pub"
-done
-chmod 600 "$HOME/.ssh/proton-pass"/*.pub
+ssh-add -L | grep ' personal$' > "$HOME/.ssh/proton-pass/personal.pub"
+chmod 600 "$HOME/.ssh/proton-pass/personal.pub"
 
 # Clone + bootstrap, forcing only the personal key for this private clone.
 GIT_SSH_COMMAND="ssh -o IdentityAgent=$SSH_AUTH_SOCK -o IdentitiesOnly=yes -i $HOME/.ssh/proton-pass/personal.pub" \
@@ -48,11 +44,8 @@ mise exec github:protonpass/pass-cli@latest -- \
 export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
 ```
 
-If `mise exec` cannot resolve the pass-cli asset before the repo exists, install
-it with `curl -fsSL https://proton.me/download/pass-cli/install.sh | bash` and
-drop the `mise exec ... --` prefix from those three lines. If `ssh-add -L` is
-empty right after starting the temporary agent, wait a moment for the vault to
-load and retry. `--adopt` clones this repository to
+If `ssh-add -L` is empty right after starting the temporary agent, wait a moment
+for the vault to load and retry. `--adopt` clones this repository to
 `~/.config/mise` and applies the full bootstrap. Add `--yes` to skip confirmation
 prompts in non-interactive runs.
 
@@ -121,7 +114,7 @@ Then update the layers separately:
 ```sh
 mise bootstrap                                         # install anything newly declared, no upgrades
 mise upgrade                                           # upgrade [tools] only
-mise bootstrap packages upgrade --manager flatpak-user # Zed, Gear Lever, Steam via flatpak update
+mise bootstrap packages upgrade --manager flatpak-user # Zed, Gear Lever, Steam, Slack, Chrome via flatpak update
 rpm-ostree upgrade                                     # base image + all layered RPMs, then reboot
 ```
 
@@ -147,10 +140,11 @@ sudo rpm-ostree update --uninstall rpmfusion-free-release --uninstall rpmfusion-
 
 - `mise.toml` — tools, the RPM Fusion release-RPM hook, the `libatomic`,
   `openssl3-libs`, VS Code, `mesa-va-drivers-freeworld`, and `steam-devices`
-  rpm-ostree layers (plus the VS Code repo definition), Zed, Gear Lever, and
-  Steam via Flathub, the Proton Pass SSH-agent user service, shell aliases,
-  dotfile entries, and the `ssh-keys-sync` task (run by `bootstrap`) that writes
-  one public selector per agent key into `~/.ssh/proton-pass/`.
+  rpm-ostree layers (plus the VS Code repo definition), Zed, Gear Lever, Steam,
+  Slack, and Google Chrome via Flathub, the Proton Pass SSH-agent user service,
+  shell aliases, dotfile entries, and the `ssh-keys-sync` task (run by
+  `bootstrap`) that writes one public selector per agent key into
+  `~/.ssh/proton-pass/`.
 - `files/microsoft.asc` — Microsoft's public signing key, deployed to
   `/etc/pki/rpm-gpg/` so rpm-ostree can verify the VS Code repo (it cannot
   import keys into the read-only rpmdb, and remote `gpgkey=` URLs are unreliable).
@@ -160,8 +154,7 @@ sudo rpm-ostree update --uninstall rpmfusion-free-release --uninstall rpmfusion-
 - `dotfiles/ssh/config.d/example.conf` — a template; other files there are left alone.
 
 Machine-local shell extras can go in `~/.bashrc.local` or `~/.bash_profile.local`;
-the managed shell files source them when present. The `bastion` SSH alias lives
-there too, since it is specific to one machine.
+the managed shell files source them when present.
 
 ## AppImages
 
@@ -202,6 +195,6 @@ git -C ~/.config/mise ls-remote origin HEAD    # authenticates as your-user
 mise bootstrap services status
 systemctl --user status dev.mise.proton-pass-agent.service
 journalctl --user -u dev.mise.proton-pass-agent.service -n 50
-flatpak list --user --columns=application   # expect dev.zed.Zed, it.mijorus.gearlever, com.valvesoftware.Steam
+flatpak list --user --columns=application   # expect dev.zed.Zed, it.mijorus.gearlever, com.valvesoftware.Steam, com.slack.Slack, com.google.Chrome
 mise doctor
 ```
