@@ -9,15 +9,50 @@ those on each machine.
 
 ## Fresh machine
 
+This repo is private, so the first clone must authenticate over SSH with your
+personal GitHub key. `gh` is not used at all — it stays reserved for work.
+
 ```sh
 curl -fsSL https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
 mise self-update
-mise bootstrap --adopt <owner>/<repo>
+
+# One-time: log in to the Proton Pass vault holding your SSH keys.
+mise exec github:protonpass/pass-cli@latest -- pass-cli login
+
+# Temporary pass-cli agent, on its own socket, for the initial private clone.
+mise exec github:protonpass/pass-cli@latest -- \
+  pass-cli ssh-agent daemon start \
+  --socket-path "$HOME/.ssh/bootstrap-agent.sock" \
+  --pid-file "$HOME/.ssh/bootstrap-agent.pid"
+export SSH_AUTH_SOCK="$HOME/.ssh/bootstrap-agent.sock"
+
+# Materialize every agent key as a public selector (no private key on disk).
+install -d -m 700 "$HOME/.ssh/proton-pass"
+ssh-add -L | while IFS= read -r line; do
+  name=$(printf '%s\n' "$line" | cut -d' ' -f3-)
+  [ -n "$name" ] || continue
+  printf '%s\n' "$line" > "$HOME/.ssh/proton-pass/$(printf '%s' "$name" | tr ' /' '__').pub"
+done
+chmod 600 "$HOME/.ssh/proton-pass"/*.pub
+
+# Clone + bootstrap, forcing only the personal key for this private clone.
+GIT_SSH_COMMAND="ssh -o IdentityAgent=$SSH_AUTH_SOCK -o IdentitiesOnly=yes -i $HOME/.ssh/proton-pass/personal.pub" \
+  mise bootstrap --adopt git@github.com:<owner>/<repo>.git
+
+# Bootstrap installed its own agent service; retire the temporary one.
+mise exec github:protonpass/pass-cli@latest -- \
+  pass-cli ssh-agent daemon stop --pid-file "$HOME/.ssh/bootstrap-agent.pid"
+export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
 ```
 
-`--adopt` clones this repository to `~/.config/mise` and applies the full
-bootstrap. Add `--yes` to skip confirmation prompts in non-interactive runs.
+If `mise exec` cannot resolve the pass-cli asset before the repo exists, install
+it with `curl -fsSL https://proton.me/download/pass-cli/install.sh | bash` and
+drop the `mise exec ... --` prefix from those three lines. If `ssh-add -L` is
+empty right after starting the temporary agent, wait a moment for the vault to
+load and retry. `--adopt` clones this repository to
+`~/.config/mise` and applies the full bootstrap. Add `--yes` to skip confirmation
+prompts in non-interactive runs.
 
 ### First boot: the layered-package reboot
 
@@ -40,10 +75,16 @@ packages as installed once the reboot has happened.
 After the first bootstrap (and the reboot above):
 
 ```sh
-pass-cli login                                        # one-time; fills the OS keychain
+pass-cli login                                        # if not already done above
 systemctl --user restart dev.mise.proton-pass-agent.service
-ssh-add -l -S "$HOME/.ssh/proton-pass-agent.sock"     # should list vault keys
+mise run bootstrap                                     # (re)generate every ~/.ssh/proton-pass/*.pub
+cd ~/.config/mise
+git-ssh-identity personal dotfiles@example.com              # bind this repo to the personal key
 ```
+
+`git-ssh-identity <name> [email]` reads `~/.ssh/proton-pass/<name>.pub` and sets
+`user.signingkey` and a `core.sshCommand` that offers only that key. Use a
+different name in work repos, e.g. `git-ssh-identity work you@example.com`.
 
 Copy any host blocks you need into `~/.ssh/config.d/*.conf`. The repo owns only
 the global SSH defaults and the `Include` line, so local host files are never
@@ -89,7 +130,9 @@ upgrading installed ones.
 
 - `mise.toml` — tools, the `libatomic` and VS Code rpm-ostree layers (plus the
   VS Code repo definition), Zed and Gear Lever via Flathub, the Proton Pass
-  SSH-agent user service, shell aliases, and dotfile entries.
+  SSH-agent user service, shell aliases, dotfile entries, and the
+  `ssh-keys-sync` task (run by `bootstrap`) that writes one public selector per
+  agent key into `~/.ssh/proton-pass/`.
 - `files/microsoft.asc` — Microsoft's public signing key, deployed to
   `/etc/pki/rpm-gpg/` so rpm-ostree can verify the VS Code repo (it cannot
   import keys into the read-only rpmdb, and remote `gpgkey=` URLs are unreliable).
@@ -112,7 +155,10 @@ on this machine (it generates desktop entries and app metadata for them).
 
 No private keys, tokens, or passphrase files are stored here. SSH keys live in
 the Proton Pass vault and are exposed by the `dev.mise.proton-pass-agent.service`
-systemd user unit. `PULUMI_CONFIG_PASSPHRASE_FILE` is only a path to a local file.
+systemd user unit. `~/.ssh/proton-pass/*.pub` are only the public halves, copied
+from the agent so OpenSSH's `IdentitiesOnly` can select one identity; no private
+key is ever written to disk. `PULUMI_CONFIG_PASSPHRASE_FILE` is only a path to a
+local file.
 
 `pass-cli` keeps its vault session in the desktop Secret Service (KDE Wallet on
 KDE Plasma). The session is unlocked by the desktop login and is never written
@@ -129,6 +175,11 @@ rpm -q libatomic code
 code --version
 rpm-ostree status                    # shows the layered packages / pending reboot
 mise dot status
+mise run ssh-keys-sync                         # one .pub per agent key
+ls -l ~/.ssh/proton-pass
+ssh-add -l -S "$HOME/.ssh/proton-pass-agent.sock"
+git -C ~/.config/mise config --local core.sshCommand
+git -C ~/.config/mise ls-remote origin HEAD    # authenticates as your-user
 mise bootstrap services status
 systemctl --user status dev.mise.proton-pass-agent.service
 journalctl --user -u dev.mise.proton-pass-agent.service -n 50

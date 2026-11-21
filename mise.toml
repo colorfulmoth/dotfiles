@@ -110,6 +110,35 @@ lsa = "eza -lha --sort=type --git"
 "~/.bash_profile" = { source = "dotfiles/bash_profile", mode = "copy" }
 "~/.bashrc.d" = { source = "dotfiles/bashrc.d", mode = "symlink-each" }
 "~/.ssh" = { permissions = "0700" }
+"~/.ssh/proton-pass" = { permissions = "0700" }
 "~/.ssh/config" = { source = "dotfiles/ssh/config", mode = "copy", permissions = "0600" }
 "~/.ssh/config.d" = { permissions = "0700" }
 "~/.ssh/config.d/example.conf" = { source = "dotfiles/ssh/config.d/example.conf", mode = "copy", permissions = "0600" }
+
+# Public key selectors are generated from the pass-cli agent, not stored here.
+# Names come from the key comments, so no key name is hardcoded.
+[tasks.ssh-keys-sync]
+run = '''
+set -eu
+sock="$HOME/.ssh/proton-pass-agent.sock"
+dir="$HOME/.ssh/proton-pass"
+keys=$(ssh-add -S "$sock" -L 2>/dev/null || true)
+[ -n "$keys" ] || { printf 'ssh-keys-sync: no keys in the pass-cli agent yet; skipping\n' >&2; exit 0; }
+install -d -m 700 "$dir"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+printf '%s\n' "$keys" | while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    name=$(printf '%s\n' "$line" | cut -d' ' -f3-)
+    [ -n "$name" ] || continue
+    file=$(printf '%s' "$name" | tr ' /' '__')
+    printf '%s\n' "$line" > "$tmp/$file.pub"
+done
+rm -f "$dir"/*.pub
+cp "$tmp"/*.pub "$dir"/
+chmod 600 "$dir"/*.pub
+'''
+
+[tasks.bootstrap]
+depends = ["ssh-keys-sync"]
+run = "true"

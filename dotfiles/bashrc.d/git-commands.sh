@@ -1,25 +1,16 @@
-# Keys come from the Proton Pass agent; no .pub files on disk.
-# shortcut: first agent key wins, set user.signingkey by hand if the vault holds separate work/personal keys.
-git-work-repo-setup () {
-    local key
-    key=$(ssh-add -L 2>/dev/null | grep "work")
+# SSH keys live only in the Proton Pass agent. Public selectors are generated
+# from it by `mise run ssh-keys-sync` into ~/.ssh/proton-pass/<comment>.pub.
+git-ssh-identity () {
+    local name="$1" pub="$HOME/.ssh/proton-pass/$1.pub" email="${2:-}"
+    if [ -z "$name" ] || [ ! -f "$pub" ]; then
+        printf 'git-ssh-identity: no key %q in ~/.ssh/proton-pass (run `mise run ssh-keys-sync`)\n' "$name" >&2
+        return 1
+    fi
     git config user.name 'dotfiles'
-    git config user.email 'you@example.com'
+    [ -n "$email" ] && git config user.email "$email"
     git config gpg.format ssh
-    [ -z "$key" ] && return
-    git config user.signingkey "$key"
+    git config user.signingkey "$(cat "$pub")"
     git config commit.gpgsign true
     git config tag.gpgsign true
-}
-
-git-per-repo-setup () {
-    local key
-    key=$(ssh-add -L 2>/dev/null | grep "personal")
-    git config user.name 'dotfiles'
-    git config user.email 'dotfiles@example.com'
-    git config gpg.format ssh
-    [ -z "$key" ] && return
-    git config user.signingkey "$key"
-    git config commit.gpgsign true
-    git config tag.gpgsign true
+    git config core.sshCommand "ssh -o IdentityAgent=$HOME/.ssh/proton-pass-agent.sock -o IdentitiesOnly=yes -i $pub"
 }
