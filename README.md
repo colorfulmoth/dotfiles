@@ -192,7 +192,7 @@ rpm-ostree status                    # shows the layered packages / pending rebo
 mise dot status
 mise run ssh-keys-sync                         # one .pub per agent key
 ls -l ~/.ssh/proton-pass
-ssh-add -l -S "$HOME/.ssh/proton-pass-agent.sock"
+SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -l
 git -C ~/.config/mise config --local core.sshCommand
 git -C ~/.config/mise ls-remote origin HEAD    # authenticates as your-user
 mise bootstrap services status

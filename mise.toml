@@ -165,14 +165,14 @@ printf '%s\n' "$keys" | while IFS= read -r line; do
     chmod 600 "$tmp/$file.pub"
 done
 set -- "$tmp"/*.pub
-[ -f "$1" ] || exit 0
+[ -f "$1" ] || { printf 'ssh-keys-sync: no keys with usable comments\n' >&2; exit 1; }
 for f in "$dir"/*.pub; do
     [ -f "$f" ] || continue
     [ -f "$tmp/${f##*/}" ] || rm -f "$f"
 done
 for f in "$tmp"/*.pub; do
     [ -f "$f" ] || continue
-    cp "$f" "$dir"/
+    install -m 600 "$f" "$dir"/
 done
 '''
 
