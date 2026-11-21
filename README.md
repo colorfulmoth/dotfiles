@@ -1,9 +1,11 @@
 # <owner>/<repo>
 
 Home setup for Fedora Cosmic Atomic / Bluefin, driven by [mise](https://mise.jdx.dev).
-mise manages the CLI tools, the Flatpak apps, the Proton Pass SSH-agent service,
-and two layered OS packages (`libatomic` and VS Code). Node is installed via mise
-(`lts`) as the runtime for Vite+ (`viteplus`, the `vp` command). AppImages are not
+mise manages the CLI tools, the Flatpak apps (including Steam), the RPM Fusion
+repos, the Proton Pass SSH-agent service, and several layered OS packages
+(`libatomic`, `openssl3-libs`, VS Code, `mesa-va-drivers-freeworld`, and
+`steam-devices`). Node is installed via mise (`lts`) as the runtime for Vite+
+(`viteplus`, the `vp` command). AppImages are not
 managed here — [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) owns
 those on each machine.
 
@@ -57,17 +59,24 @@ prompts in non-interactive runs.
 ### First boot: the layered-package reboot
 
 Atomic Fedora images do not ship `libatomic`, which the mise-managed `node`
-binary needs, and VS Code comes from Microsoft's RPM repo. Both are layered via
-mise's `dnf:` manager with `system_packages.ostree = "layer"`, which runs
-`rpm-ostree install` and prints a **reboot notice**. Layers only become active
-after a reboot, so:
+binary needs; VS Code comes from Microsoft's RPM repo; AMD VA-API codecs come
+from RPM Fusion; and Steam needs its controller udev rules. All of these are
+layered via mise's `dnf:` manager with `system_packages.ostree = "layer"`, which
+runs `rpm-ostree install` and prints a **reboot notice**. Before packages are
+installed, a `pre-packages` hook installs the RPM Fusion release RPMs by URL
+with `--apply-live`, so the repo config and signing keys keep propagating on
+updates. That hook needs `sudo` and refuses to run while another deployment is
+staged — reboot first, then re-run `mise bootstrap`.
+
+Layers only become active after a reboot, so:
 
 1. Let the first bootstrap finish. If a tool install complains about
    `libatomic.so.1` being missing, that is expected at this point.
 2. Reboot the machine.
 3. Re-run the bootstrap so any tool install that tripped over the missing
    library completes: `mise bootstrap`.
-4. Confirm the layers are live: `rpm -q libatomic code && code --version`.
+4. Confirm the layers are live:
+   `rpm -q libatomic openssl3-libs code mesa-va-drivers-freeworld steam-devices && code --version`.
 
 Subsequent bootstraps are normal — `mise bootstrap packages status` reports the
 packages as installed once the reboot has happened.
@@ -107,32 +116,41 @@ mise bootstrap --update
 Plain `mise bootstrap` does **not** pull; without `--update` the machine keeps
 using the commit it already has.
 
-Then update the three layers separately:
+Then update the layers separately:
 
 ```sh
 mise bootstrap                                         # install anything newly declared, no upgrades
 mise upgrade                                           # upgrade [tools] only
-mise bootstrap packages upgrade --manager flatpak-user # Zed + Gear Lever via flatpak update
-rpm-ostree upgrade                                     # base image + layered libatomic and code, then reboot
+mise bootstrap packages upgrade --manager flatpak-user # Zed, Gear Lever, Steam via flatpak update
+rpm-ostree upgrade                                     # base image + all layered RPMs, then reboot
 ```
 
 Do **not** use `mise bootstrap --upgrade` on an Atomic host. It runs the package
 upgrade step across all managers, including `dnf:`, and layered packages cannot
 be upgraded individually — mise fails with a hint to run `rpm-ostree upgrade`.
-That is expected: `libatomic` and VS Code update together with the base image.
+That is expected: all layered RPMs update together with the base image.
 
 If you want the full bootstrap phases in one run but still avoid the dnf upgrade,
 use `mise bootstrap --upgrade --skip packages` followed by
 `mise bootstrap packages apply`. `apply` installs missing packages without
 upgrading installed ones.
 
+After a Fedora major-release upgrade, refresh the RPM Fusion release RPMs as the
+[wiki](https://rpmfusion.org/Howto/OSTree) describes:
+
+```sh
+sudo rpm-ostree update --uninstall rpmfusion-free-release --uninstall rpmfusion-nonfree-release \
+  --install rpmfusion-free-release --install rpmfusion-nonfree-release
+```
+
 ## What is managed
 
-- `mise.toml` — tools, the `libatomic` and VS Code rpm-ostree layers (plus the
-  VS Code repo definition), Zed and Gear Lever via Flathub, the Proton Pass
-  SSH-agent user service, shell aliases, dotfile entries, and the
-  `ssh-keys-sync` task (run by `bootstrap`) that writes one public selector per
-  agent key into `~/.ssh/proton-pass/`.
+- `mise.toml` — tools, the RPM Fusion release-RPM hook, the `libatomic`,
+  `openssl3-libs`, VS Code, `mesa-va-drivers-freeworld`, and `steam-devices`
+  rpm-ostree layers (plus the VS Code repo definition), Zed, Gear Lever, and
+  Steam via Flathub, the Proton Pass SSH-agent user service, shell aliases,
+  dotfile entries, and the `ssh-keys-sync` task (run by `bootstrap`) that writes
+  one public selector per agent key into `~/.ssh/proton-pass/`.
 - `files/microsoft.asc` — Microsoft's public signing key, deployed to
   `/etc/pki/rpm-gpg/` so rpm-ostree can verify the VS Code repo (it cannot
   import keys into the read-only rpmdb, and remote `gpgkey=` URLs are unreliable).
@@ -171,7 +189,8 @@ mise bootstrap --dry-run
 mise bootstrap status
 mise bootstrap packages status
 mise bootstrap packages apply --manager dnf --dry-run
-rpm -q libatomic code
+rpm -q libatomic openssl3-libs code mesa-va-drivers-freeworld steam-devices
+rpm -q rpmfusion-free-release rpmfusion-nonfree-release
 code --version
 rpm-ostree status                    # shows the layered packages / pending reboot
 mise dot status
@@ -183,6 +202,6 @@ git -C ~/.config/mise ls-remote origin HEAD    # authenticates as your-user
 mise bootstrap services status
 systemctl --user status dev.mise.proton-pass-agent.service
 journalctl --user -u dev.mise.proton-pass-agent.service -n 50
-flatpak list --user --columns=application   # expect dev.zed.Zed, it.mijorus.gearlever
+flatpak list --user --columns=application   # expect dev.zed.Zed, it.mijorus.gearlever, com.valvesoftware.Steam
 mise doctor
 ```
