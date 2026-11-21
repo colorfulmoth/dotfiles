@@ -9,9 +9,3 @@ fi
 if [ -f "$HOME/.bash_profile.local" ]; then
   . "$HOME/.bash_profile.local"
 fi
-
-# Login-shell-only hook; cargo and vite-plus are sourced by ~/.bashrc.
-if [ -d "$HOME/.local/share/JetBrains/Toolbox/scripts" ]; then
-  PATH="$PATH:$HOME/.local/share/JetBrains/Toolbox/scripts"
-  export PATH
-fi
