@@ -23,6 +23,9 @@ mise self-update
 mise exec github:protonpass/pass-cli@latest -- pass-cli login
 
 # Temporary pass-cli agent, on its own socket, for the initial private clone.
+install -d -m 700 "$HOME/.ssh"
+mise exec github:protonpass/pass-cli@latest -- \
+  pass-cli ssh-agent daemon stop --pid-file "$HOME/.ssh/bootstrap-agent.pid" 2>/dev/null || true
 mise exec github:protonpass/pass-cli@latest -- \
   pass-cli ssh-agent daemon start \
   --socket-path "$HOME/.ssh/bootstrap-agent.sock" \
@@ -35,7 +38,7 @@ ssh-add -L | grep -m1 ' personal$' > "$HOME/.ssh/proton-pass/personal.pub" || ex
 chmod 600 "$HOME/.ssh/proton-pass/personal.pub"
 
 # Clone + bootstrap, forcing only the personal key for this private clone.
-GIT_SSH_COMMAND="ssh -o IdentityAgent=$SSH_AUTH_SOCK -o IdentitiesOnly=yes -i $HOME/.ssh/proton-pass/personal.pub" \
+GIT_SSH_COMMAND="ssh -o IdentityAgent='$SSH_AUTH_SOCK' -o IdentitiesOnly=yes -i '$HOME/.ssh/proton-pass/personal.pub'" \
   mise bootstrap --adopt git@github.com:<owner>/<repo>.git
 
 # Bootstrap installed its own agent service; retire the temporary one.
