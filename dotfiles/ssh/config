@@ -3,6 +3,8 @@
 # Host-specific entries belong in ~/.ssh/config.d/*.conf (local to each machine).
 
 # First-value-wins in OpenSSH, so local host blocks can override the defaults below.
+# IdentityAgent overrides SSH_AUTH_SOCK; a local block must set it (or `none`)
+# to use a different agent.
 Include ~/.ssh/config.d/*.conf
 
 Host *

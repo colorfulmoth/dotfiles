@@ -162,13 +162,12 @@ printf '%s\n' "$keys" | while IFS= read -r line; do
     file=$(printf '%s' "$name" | tr ' /' '__')
     [ ! -e "$tmp/$file.pub" ] || { printf 'ssh-keys-sync: duplicate key name %s; give keys unique comments\n' "$name" >&2; exit 1; }
     printf '%s\n' "$line" > "$tmp/$file.pub"
-    chmod 600 "$tmp/$file.pub"
 done
 set -- "$tmp"/*.pub
 [ -f "$1" ] || { printf 'ssh-keys-sync: no keys with usable comments\n' >&2; exit 1; }
 for f in "$dir"/*.pub; do
     [ -f "$f" ] || continue
-    [ -f "$tmp/${f##*/}" ] || rm -f "$f"
+    [ -f "$tmp/${f##*/}" ] || printf 'ssh-keys-sync: stale selector %s left in place\n' "$f" >&2
 done
 for f in "$tmp"/*.pub; do
     [ -f "$f" ] || continue
