@@ -29,6 +29,12 @@ wrangler = "latest"
 aws-cli = "latest"
 neovim = "latest"
 viteplus = "latest"
+infisical = "latest"
+bat = "latest"
+gcloud = "latest"
+typst = "latest"
+codegraph = "latest"
+podlet = "latest"
 
 # Proton Pass CLI (release binaries, not ubi/brew/cargo).
 [tools."github:protonpass/pass-cli"]
