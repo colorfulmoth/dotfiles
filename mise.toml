@@ -1,6 +1,8 @@
-# Home setup for a Fedora desktop host, driven by mise.
+# AUTHORITATIVE CONFIG — this file is the single source of truth for the tools,
+# packages, hooks, services, dotfiles, aliases, and tasks managed by this repo.
+# README.md is the short human entry point; docs/ contains detailed context.
 # After `mise bootstrap --adopt <owner>/<repo>` this file becomes the global
-# config at ~/.config/mise/config.toml.
+# config at ~/.config/mise/config.toml. Edit here, then run `mise bootstrap`.
 
 [tools]
 # Node is the runtime Vite+'s vp command needs.
@@ -113,6 +115,7 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 # Slack and Google Chrome via Flathub
 "flatpak-user:com.slack.Slack" = "latest"
 "flatpak-user:com.google.Chrome" = "latest"
+"flatpak-user:com.protonvpn.www" = "latest"
 
 # On Linux this writes ~/.config/systemd/user/dev.mise.proton-pass-agent.service.
 # The service has no shell mise activation; mise expands ~ when writing the unit.
