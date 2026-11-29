@@ -1,11 +1,6 @@
-# Home setup for a Fedora Atomic host, driven by mise.
+# Home setup for a Fedora desktop host, driven by mise.
 # After `mise bootstrap --adopt <owner>/<repo>` this file becomes the global
 # config at ~/.config/mise/config.toml.
-
-[settings]
-# On Atomic Fedora, let mise layer dnf: packages with rpm-ostree instead of
-# failing on the read-only /usr. Layered packages take effect after a reboot.
-# system_packages.ostree = "layer"
 
 [tools]
 # Node is the runtime Vite+'s vp command needs.
@@ -51,13 +46,13 @@ bash_profile = false
 
 # Hooks that run before packages are installed. Flathub at user scope is needed
 # before the Flatpak apps; RPM Fusion must be enabled before its packages can be
-# layered. Both are idempotent and safe on every bootstrap run.
+# installed. Both are idempotent and safe on every bootstrap run.
 [bootstrap.hooks]
 pre-packages = [
   'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo',
   '''
   set -eu
-  # The release RPM carries the repo config and keys forward on updates.
+  # The release RPM carries the repo config and keys forward on system upgrades.
   if ! rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null 2>&1; then
       sudo dnf install \
         https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
@@ -66,8 +61,8 @@ pre-packages = [
   ''',
 ]
 
-# rpm-ostree cannot import keys (read-only rpmdb) and mishandles remote gpgkey
-# URLs, so ship the public key locally and reference it from the repo file.
+# Ship the public key locally and reference it from the repo file, so the VS Code
+# repo works even when remote gpgkey URLs are unavailable.
 [bootstrap.files."/etc/pki/rpm-gpg/microsoft.asc"]
 source = "files/microsoft.asc"
 owner = "root"
@@ -94,14 +89,11 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 """
 
 [bootstrap.packages]
-# Fedora Atomic images lack libatomic, which mise-managed node links against.
-# mise layers it with one `rpm-ostree install --idempotent --allow-inactive`
-# transaction; it becomes active after a reboot.
+# mise-managed node links against libatomic.
 "dnf:libatomic" = "latest"
-# VS Code requires us to install openssl3-libs to sign extensions, but
-# Fedora Atomic uses openssl4-libs
+# VS Code needs openssl3-libs to sign extensions on systems with newer openssl.
 "dnf:openssl3-libs" = "latest"
-# VS Code from Microsoft's repo, layered via the same rpm-ostree transaction.
+# VS Code from Microsoft's repo.
 "dnf:code" = "latest"
 # RPM Fusion free: patent-encumbered VA-API codecs for AMD.
 "dnf:mesa-va-drivers-freeworld" = "latest"
@@ -110,7 +102,7 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 # User-scope Flatpaks: no polkit prompt. Gear Lever owns all AppImage management.
 "flatpak-user:dev.zed.Zed" = "latest"
 "flatpak-user:it.mijorus.gearlever" = "latest"
-# Steam client; controller support comes from the layered steam-devices above.
+# Steam client; controller support comes from the steam-devices package above.
 "flatpak-user:com.valvesoftware.Steam" = "latest"
 # Slack and Google Chrome via Flathub
 "flatpak-user:com.slack.Slack" = "latest"
