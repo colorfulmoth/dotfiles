@@ -46,10 +46,16 @@ bash_profile = false
 
 # Hooks that run before packages are installed. Flathub at user scope is needed
 # before the Flatpak apps; RPM Fusion must be enabled before its packages can be
-# installed. Both are idempotent and safe on every bootstrap run.
+# installed. All are idempotent and safe on every bootstrap run.
 [bootstrap.hooks]
 pre-packages = [
   'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo',
+  '''
+  set -eu
+  # Refresh remote metadata and existing packages before installing anything.
+  flatpak update --user --assumeyes
+  sudo dnf update --assumeyes
+  ''',
   '''
   set -eu
   # The release RPM carries the repo config and keys forward on system upgrades.
