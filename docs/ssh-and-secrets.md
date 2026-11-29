@@ -14,9 +14,38 @@ It runs:
 mise exec -- pass-cli ssh-agent start --socket-path ~/.ssh/proton-pass-agent.sock
 ```
 
-The service restarts on failure and requires the `pass-cli` tool to be available. On KDE Plasma, `pass-cli` keeps its vault session in the desktop Secret Service (KDE Wallet), unlocked by desktop login. No session key is stored in this repo.
+The service restarts on failure and requires the `pass-cli` tool to be available. `mise.toml` sets `PROTON_PASS_LINUX_KEYRING=dbus` both in `[env]` and in the service's `environment`, so the generated unit contains:
+
+```text
+Environment=PROTON_PASS_LINUX_KEYRING=dbus
+```
+
+On KDE Plasma, `pass-cli` keeps its vault session in KDE Wallet via the D-Bus Secret Service, unlocked by desktop login. The local encryption key now persists across reboots instead of living in the kernel keyring. If the Secret Service is unavailable or locked, `pass-cli` fails rather than silently falling back. No session key is stored in this repo.
 
 The managed `~/.bashrc` exports `SSH_AUTH_SOCK` to `~/.ssh/proton-pass-agent.sock` when that socket exists and `SSH_AUTH_SOCK` is not already set.
+
+## Checking Secret Service availability
+
+The D-Bus name is the definitive check:
+
+```sh
+dbus-send --session \
+  --dest=org.freedesktop.DBus \
+  --type=method_call \
+  --print-reply \
+  /org/freedesktop/DBus \
+  org.freedesktop.DBus.ListNames |
+  grep -F 'org.freedesktop.secrets'
+```
+
+On KDE Plasma you should also see `ksecretd` and `kwalletd6` running. To confirm the service is reachable and unlocked without creating a secret:
+
+```sh
+timeout 5 secret-tool lookup opencode probe >/dev/null 2>&1
+printf 'exit=%s\n' "$?"
+```
+
+Exit `1` means the service answered but had no matching item. A locked or missing service is the failure case. Unlock the desktop session/KDE Wallet, then retry; do not add a fallback to the kernel keyring.
 
 ## Public key selectors
 
@@ -89,6 +118,7 @@ Use a different selector per identity. Spaces and slashes become `_` in the `.pu
 
 - No private keys, tokens, passphrase files, or vault session keys are stored here.
 - SSH private keys live in Proton Pass and are exposed only by the agent socket.
+- The `pass-cli` local encryption key lives in KDE Wallet via D-Bus Secret Service, selected by `mise.toml`.
 - `~/.ssh/proton-pass/*.pub` files are public selectors used with `IdentitiesOnly`.
 - `PULUMI_CONFIG_PASSPHRASE_FILE`, when set, contains only a path to a local file outside the repo.
 - Public clone uses no GitHub token; later pulls use the Proton Pass SSH agent.

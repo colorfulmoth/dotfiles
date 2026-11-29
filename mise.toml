@@ -40,6 +40,13 @@ asset_pattern = 'pass-cli-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}'
 format = "raw"
 bin = "pass-cli"
 
+# Keep pass-cli's local encryption key in the D-Bus Secret Service (KDE Wallet
+# on Plasma) so it survives reboots. Desktop-only: pass-cli fails hard when the
+# Secret Service is unavailable or locked. Keep this in sync with the service
+# environment below.
+[env]
+PROTON_PASS_LINUX_KEYRING = "dbus"
+
 # Both shell startup files are owned by [dotfiles], so mise writes no
 # activation blocks into them; dotfiles/bashrc does it explicitly.
 [bootstrap.mise_shell_activate]
@@ -51,8 +58,8 @@ bash_profile = false
 # installed. All are idempotent and safe on every bootstrap run.
 [bootstrap.hooks]
 pre-packages = [
-  'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo',
-  '''
+    'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo',
+    '''
   set -eu
   # The release RPM carries the repo config and keys forward on system upgrades.
   if ! rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null 2>&1; then
@@ -61,7 +68,7 @@ pre-packages = [
         https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
   fi
   ''',
-  '''
+    '''
   set -eu
   # Refresh remote metadata and existing packages before installing anything.
   flatpak update --user --assumeyes
@@ -119,11 +126,14 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 
 # On Linux this writes ~/.config/systemd/user/dev.mise.proton-pass-agent.service.
 # The service has no shell mise activation; mise expands ~ when writing the unit.
+# The environment below mirrors [env] so the generated unit is explicit; keep
+# both values in sync. mise bootstrap regenerates and applies this unit.
 [bootstrap.services.proton-pass-agent]
 scope = "user"
 command = "~/.local/bin/mise exec -- pass-cli ssh-agent start --socket-path %h/.ssh/proton-pass-agent.sock"
 restart = "on-failure"
 requires_tools = true
+environment = { PROTON_PASS_LINUX_KEYRING = "dbus" }
 
 [shell_alias]
 ls = "eza -lh --sort=type --git"

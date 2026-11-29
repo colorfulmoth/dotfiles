@@ -57,21 +57,33 @@ The expected remote is:
 git@github.com:<owner>/<repo>.git
 ```
 
-### Agent service
+### Agent service and keyring backend
 
 ```sh
 mise bootstrap services status
-systemctl --user status dev.mise.proton-pass-agent.service
+mise bootstrap services apply --dry-run
+mise exec -- pass-cli info
 journalctl --user -u dev.mise.proton-pass-agent.service -n 50
 ```
+
+Confirm `pass-cli` selected the persistent D-Bus backend:
+
+```sh
+PASS_LOG_LEVEL=info mise exec -- pass-cli info 2>&1 |
+  grep -F 'Linux keyring: using zbus secret service (persistent)'
+```
+
+If this reports a stale kernel-backed session, do the one-time migration described in [updating.md](updating.md).
 
 ## Common fixes
 
 | Symptom | Fix |
 | --- | --- |
-| Vault session missing | Run `pass-cli login` |
-| SSH pull fails with authentication error | Restart `dev.mise.proton-pass-agent.service`, ensure the right vault key is selected, then retry |
-| No agent socket | Check `systemctl --user status dev.mise.proton-pass-agent.service`, then run `mise run bootstrap` |
-| No keys in agent | Unlock the vault and run `SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -l` |
+| Vault session missing | Run `mise exec -- pass-cli login` |
+| Secret Service locked/unavailable | Unlock the desktop session / KDE Wallet, then retry |
+| SSH pull fails with authentication error | Reapply with `mise bootstrap`, ensure the right vault key is selected, then retry |
+| No agent socket | Run `mise bootstrap services apply` or `mise run bootstrap` |
+| No keys in agent | Unlock the vault and run `mise exec -- pass-cli login`, then `mise run bootstrap` |
+| Old kernel-backed session detected | One-time `mise exec -- pass-cli login` |
 | Commits are not signed | Enable `commit.gpgsign` / `tag.gpgsign` explicitly; the helper does not turn them on |
 | GitHub SSH times out | `github.conf` already routes `github.com` to `ssh.github.com:443`; check local overrides in `~/.ssh/config.d/` |

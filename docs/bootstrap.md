@@ -1,6 +1,6 @@
 # Bootstrap details
 
-`mise.toml` is authoritative for the exact tools, packages, hooks, services, and dotfiles. This document explains the flow around it.
+`mise.toml` is authoritative for the exact tools, env, packages, hooks, services, and dotfiles. This document explains the flow around it.
 
 ## Fresh machine sequence
 
@@ -10,7 +10,7 @@ export PATH="$HOME/.local/bin:$PATH"
 mise self-update
 
 # Log in to the vault holding your SSH keys.
-pass-cli login
+mise exec github:protonpass/pass-cli@latest -- pass-cli login
 
 # Clone to ~/.config/mise and apply everything.
 mise bootstrap --adopt <owner>/<repo>
@@ -31,9 +31,29 @@ mise bootstrap
 - Fedora desktop host.
 - `sudo` for the first RPM Fusion / `dnf` setup.
 - A Proton Pass vault containing the SSH keys you want to use. The vault is needed for bootstrap tasks, not for the HTTPS clone.
-- On KDE Plasma, the `pass-cli` session lives in the desktop Secret Service (KDE Wallet) and is unlocked by desktop login. No extra environment variable is needed.
+- A D-Bus Secret Service provider. On KDE Plasma this is KDE Wallet via `ksecretd` / `kwalletd6`, unlocked by desktop login.
 
-If the vault session is missing later, run `pass-cli login` again before bootstrapping or pulling over SSH.
+`mise.toml` sets `PROTON_PASS_LINUX_KEYRING=dbus` so `pass-cli` stores its local encryption key in the Secret Service and it survives reboots. There is no silent fallback: if the service is unavailable or locked, `pass-cli` fails. Do not add shell-local exports or `environment.d` files; the value belongs in `mise.toml`.
+
+Check the Secret Service before bootstrapping:
+
+```sh
+dbus-send --session \
+  --dest=org.freedesktop.DBus \
+  --type=method_call \
+  --print-reply \
+  /org/freedesktop/DBus \
+  org.freedesktop.DBus.ListNames |
+  grep -F 'org.freedesktop.secrets'
+```
+
+If the vault session is missing later, run:
+
+```sh
+mise exec -- pass-cli login
+```
+
+`mise bootstrap` regenerates and applies the agent service from `mise.toml`; no manual `systemctl` or service restart is needed.
 
 ## What happens before packages
 
@@ -77,3 +97,4 @@ Machine-local extras are deliberately not overwritten:
 | `mise bootstrap --upgrade` | Upgrade tools and all managed packages |
 | `mise bootstrap --dry-run` | Preview changes |
 | `mise bootstrap --skip packages` | Skip the package phase |
+| `mise bootstrap services apply` | Apply just the declared services |

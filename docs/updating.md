@@ -1,6 +1,6 @@
 # Updating an existing machine
 
-`mise.toml` is authoritative for declared versions and packages. This document describes the maintenance workflow.
+`mise.toml` is authoritative for declared env, versions, and packages. This document describes the maintenance workflow.
 
 ## Normal update
 
@@ -27,10 +27,20 @@ Plain `mise bootstrap` installs missing things only. Without `--update`, the mac
 The adopted remote is SSH, so no GitHub login is needed. Make sure the Proton Pass agent has the key you use:
 
 ```sh
-pass-cli login                                        # if the vault session is missing
-systemctl --user restart dev.mise.proton-pass-agent.service
+mise exec -- pass-cli login          # if the vault session is missing
 mise bootstrap --update
 ```
+
+## Keyring backend migration
+
+`mise.toml` sets `PROTON_PASS_LINUX_KEYRING=dbus` for shells/tasks and for the generated agent unit. When moving from the old kernel keyring, `pass-cli` may force-logout once because the old local encryption key is not in the new backend. After `mise bootstrap` has applied the config:
+
+```sh
+mise exec -- pass-cli login
+mise run bootstrap
+```
+
+The second command re-syncs `~/.ssh/proton-pass/*.pub` from the agent's keys. Until that login succeeds, the agent service will fail and restart with `no session`; that is expected during the migration. No `systemctl` command or manual service restart is needed.
 
 ## One-shot upgrade
 

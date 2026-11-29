@@ -2,13 +2,20 @@
 
 ## Source of truth
 
-`mise.toml` is the single authoritative config for tools, packages, hooks, services, dotfile mappings, aliases, and tasks. The README and `docs/` explain how to use that config; they are not a second inventory to keep in sync.
+`mise.toml` is the single authoritative config for env, tools, packages, hooks, services, dotfile mappings, aliases, and tasks. The README and `docs/` explain how to use that config; they are not a second inventory to keep in sync.
 
 When something changes, edit `mise.toml` and then run:
 
 ```sh
 mise bootstrap
 ```
+
+Do not add shell-local exports or `~/.config/environment.d/` files for values that belong in `mise.toml`. The D-Bus keyring setting appears twice on purpose:
+
+- `[env] PROTON_PASS_LINUX_KEYRING = "dbus"` applies to shells, tasks, shims, and `mise exec`.
+- `[bootstrap.services.proton-pass-agent].environment` makes the generated systemd unit explicit.
+
+Keep those two values in sync. `mise bootstrap` regenerates and applies the service definition; no manual `systemctl` command is needed.
 
 ## Forking
 
@@ -44,4 +51,4 @@ Tools use `latest` except Node (`lts`). Do not commit `mise.lock`; each machine 
 
 ## Secrets
 
-Never add private keys, tokens, passphrase files, or vault session keys to this repo. See [ssh-and-secrets.md](ssh-and-secrets.md) for the Proton Pass model and public-selector handling.
+Never add private keys, tokens, passphrase files, or vault session keys to this repo. See [ssh-and-secrets.md](ssh-and-secrets.md) for the Proton Pass model, D-Bus keyring, and public-selector handling.
