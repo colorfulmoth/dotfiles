@@ -45,11 +45,6 @@ if [ -d "$HOME/.bashrc.d" ]; then
   unset rc
 fi
 
-# Machine-local extras, deliberately not managed by the repo.
-if [ -f "$HOME/.bashrc.local" ]; then
-  . "$HOME/.bashrc.local"
-fi
-
 # Optional vendor/tool hooks — only sourced when present on this machine.
 if [ -f "$HOME/.cargo/env" ]; then
   . "$HOME/.cargo/env"
@@ -58,9 +53,7 @@ if [ -f "$HOME/.config/vite-plus/env" ]; then
   . "$HOME/.config/vite-plus/env"
 fi
 
-# Path to the local Pulumi passphrase file (the file itself stays local).
-if [ -f "$HOME/.config/pulumi/agent-vm.pass" ]; then
-  export PULUMI_CONFIG_PASSPHRASE_FILE="$HOME/.config/pulumi/agent-vm.pass"
+# Machine-local extras, sourced last so local overrides always win.
+if [ -f "$HOME/.bashrc.local" ]; then
+  . "$HOME/.bashrc.local"
 fi
-
-export QT_QPA_PLATFORM=""

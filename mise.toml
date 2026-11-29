@@ -1,39 +1,35 @@
-# AUTHORITATIVE CONFIG — this file is the single source of truth for the tools,
-# packages, hooks, services, dotfiles, aliases, and tasks managed by this repo.
-# README.md is the short human entry point; docs/ contains detailed context.
-# After `mise bootstrap --adopt <owner>/<repo>` this file becomes the global
-# config at ~/.config/mise/config.toml. Edit here, then run `mise bootstrap`.
+# Authoritative config for this Fedora desktop setup.
+# After `mise bootstrap --adopt <owner>/<repo>`, this lives at ~/.config/mise/config.toml.
+# Edit here, then run `mise bootstrap` (or `mise dot apply` for dotfiles-only changes).
 
 [tools]
-# Node is the runtime Vite+'s vp command needs.
-node = "lts"
-go = "latest"
-python = "latest"
-ruby = "latest"
-cloudflared = "latest"
+# --- Core (used by this template's shell config, aliases, and SSH agent) ---
 starship = "latest"
 eza = "latest"
+
+# --- Personal CLI stack (customize or remove for your machine) ---
+# Node is kept on LTS for Vite+ (`vp`).
+node = "lts"
+deno = "latest"
+neovim = "latest"
+ripgrep = "latest"
+fd = "latest"
+bat = "latest"
 gh = "latest"
 glab = "latest"
-ripgrep = "latest"
+wrangler = "latest"
+cloudflared = "latest"
 pulumi = "latest"
-fd = "latest"
+infisical = "latest"
+podlet = "latest"
+viteplus = "latest"
+typst = "latest"
+codegraph = "latest"
 antigravity-cli = "latest"
 claude-code = "latest"
 opencode = "latest"
-deno = "latest"
-wrangler = "latest"
-aws-cli = "latest"
-neovim = "latest"
-viteplus = "latest"
-infisical = "latest"
-bat = "latest"
-gcloud = "latest"
-typst = "latest"
-codegraph = "latest"
-podlet = "latest"
 
-# Proton Pass CLI (release binaries, not ubi/brew/cargo).
+# Core: Proton Pass CLI (installed from GitHub release binaries).
 [tools."github:protonpass/pass-cli"]
 version = "latest"
 asset_pattern = 'pass-cli-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}'
@@ -70,7 +66,7 @@ pre-packages = [
   ''',
     '''
   set -eu
-  # Refresh remote metadata and existing packages before installing anything.
+  # Update existing user Flatpaks and system RPMs before installing missing ones.
   flatpak update --user --assumeyes
   sudo dnf update --assumeyes
   ''',
@@ -104,22 +100,21 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 """
 
 [bootstrap.packages]
-# mise-managed node links against libatomic.
+# --- Core / runtime dependencies ---
+# mise-managed Node links against libatomic; VS Code needs openssl3-libs on newer OpenSSL.
 "dnf:libatomic" = "latest"
-# VS Code needs openssl3-libs to sign extensions on systems with newer openssl.
 "dnf:openssl3-libs" = "latest"
-# VS Code from Microsoft's repo.
-"dnf:code" = "latest"
-# RPM Fusion free: patent-encumbered VA-API codecs for AMD.
-"dnf:mesa-va-drivers-freeworld" = "latest"
-# udev rules for Steam controllers; the client itself is a user Flatpak below.
-"dnf:steam-devices" = "latest"
-# User-scope Flatpaks: no polkit prompt. Gear Lever owns all AppImage management.
-"flatpak-user:dev.zed.Zed" = "latest"
+# User-scope Flatpaks avoid polkit prompts. Gear Lever manages AppImages outside this repo.
 "flatpak-user:it.mijorus.gearlever" = "latest"
-# Steam client; controller support comes from the steam-devices package above.
+
+# --- Hardware-specific (AMD VA-API codecs via RPM Fusion — swap/remove for Intel or NVIDIA) ---
+"dnf:mesa-va-drivers-freeworld" = "latest"
+
+# --- Personal desktop apps (customize or remove for your machine) ---
+"dnf:code" = "latest"
+"dnf:steam-devices" = "latest"
+"flatpak-user:dev.zed.Zed" = "latest"
 "flatpak-user:com.valvesoftware.Steam" = "latest"
-# Slack and Google Chrome via Flathub
 "flatpak-user:com.slack.Slack" = "latest"
 "flatpak-user:com.google.Chrome" = "latest"
 "flatpak-user:com.protonvpn.www" = "latest"
