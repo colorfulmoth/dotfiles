@@ -67,6 +67,7 @@ This helper (from `dotfiles/bashrc.d/git-commands.sh`):
 - Configures `gpg.format ssh`, `user.signingkey`, `commit.gpgsign true`, and `gpg.ssh.program` pointing at `~/.local/bin/ssh-keygen-protonpass`. Add the same public key as a **Signing Key** on GitHub/GitLab if you want Verified badges.
 - Sets `core.sshCommand` with `IdentitiesOnly=yes` targeting the Proton Pass agent socket.
 - `dotfiles/bin/ssh-keygen-protonpass` → `~/.local/bin/ssh-keygen-protonpass` (`0700`): a wrapper that sets `SSH_AUTH_SOCK` to the Proton Pass agent for `ssh-keygen`, which (unlike `ssh`) does not read `IdentityAgent` from ssh config. Git SSH signing therefore works while the desktop agent remains the shell default.
+- To verify signatures locally, put `<email> <public key>` in a file (e.g. `~/.config/git/allowed_signers`) and run `git config gpg.ssh.allowedSignersFile ~/.config/git/allowed_signers`; `git log --show-signature` then reports `Good signature`.
 
 It does **not** rewrite `origin` and does **not** enable tag signing. To sign tags as well:
 
