@@ -1,0 +1,5 @@
+#!/bin/sh
+# ssh-keygen reads SSH_AUTH_SOCK (it ignores IdentityAgent from ssh config).
+# Git's SSH commit signing therefore needs this wrapper to reach the keys
+# held by the Proton Pass agent; set it via gpg.ssh.program.
+SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" exec ssh-keygen "$@"

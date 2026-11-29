@@ -26,11 +26,16 @@ journalctl --user -u dev.mise.proton-pass-agent.service -n 50
 ### SSH & Git remote
 
 ```sh
-SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -l
+printf 'SSH_AUTH_SOCK=%s\n' "$SSH_AUTH_SOCK"       # desktop agent on Silverblue (e.g. /run/user/<uid>/gcr/ssh)
+ssh-add -L                                          # keys in the desktop agent
+SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -L   # vault keys
+ssh -G github.com | grep -i identityagent            # should be ~/.ssh/proton-pass-agent.sock
 ls -l ~/.ssh/proton-pass
 git -C ~/.config/mise remote -v
 git -C ~/.config/mise ls-remote origin HEAD
 ```
+
+GNOME Keyring sets `SSH_AUTH_SOCK` to its own agent before the shell starts. `ssh-add` reads that variable and ignores `IdentityAgent`, so `ssh-add -L` shows the desktop agent's keys (often none) while SSH to `github.com` uses the pass-cli agent selected by `dotfiles/ssh/config.d/github.conf`. Git SSH signing needs `SSH_AUTH_SOCK` too; `git-ssh-identity` sets `gpg.ssh.program` to the `ssh-keygen-protonpass` wrapper so signing reaches the vault keys without changing the shell default. Open a new shell after `mise dot apply` to pick up config changes.
 
 ## Common fixes
 
@@ -44,7 +49,9 @@ git -C ~/.config/mise ls-remote origin HEAD
 | Secret Service locked or unavailable | Unlock your desktop session (KDE Wallet on Plasma / GNOME Keyring on Silverblue) and retry (see [ssh-and-secrets.md](ssh-and-secrets.md)) |
 | No agent socket | Run `mise bootstrap services apply` (or `mise bootstrap`) |
 | No keys in agent | Unlock the vault, run `mise exec -- pass-cli login`, then `mise run ssh-keys-sync` |
-| SSH pull/push authentication fails | Confirm `origin` is SSH (`git -C ~/.config/mise remote -v`), verify `git-ssh-identity` was run, and check `ssh-add -l` |
+| `ssh-add -L` shows nothing but selectors were generated | Expected: the default agent is GNOME Keyring; query the vault agent explicitly with `SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -L`. SSH to GitHub uses the pass-cli agent via `IdentityAgent` |
+| SSH pull/push authentication fails | Confirm `origin` is SSH (`git -C ~/.config/mise remote -v`), verify `git-ssh-identity` was run, check `ssh -G github.com | grep -i identityagent`, and check `SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -l` |
+| SSH commit signing fails with "No private key found" | Run `git-ssh-identity` again (or set `gpg.ssh.program` to `~/.local/bin/ssh-keygen-protonpass`); `ssh-keygen` needs that wrapper to reach the vault agent |
 | GitHub SSH times out | `dotfiles/ssh/config.d/github.conf` routes `github.com` over port 443; check local overrides in `~/.ssh/config.d/` |
 | Tags are not signed | `git-ssh-identity` enables `commit.gpgsign` only; run `git config tag.gpgsign true` if desired |
 

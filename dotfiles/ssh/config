@@ -3,11 +3,11 @@
 # Host-specific entries belong in ~/.ssh/config.d/*.conf (local to each machine).
 
 # First-value-wins in OpenSSH, so local host blocks can override the defaults below.
-# IdentityAgent overrides SSH_AUTH_SOCK; a local block must set it (or `none`)
-# to use a different agent.
+# The desktop agent in SSH_AUTH_SOCK (GNOME Keyring on Silverblue) stays the
+# default for `ssh-add` and other hosts; hosts needing the Proton Pass agent
+# select it with a host-scoped IdentityAgent (see config.d/github.conf).
 Include ~/.ssh/config.d/*.conf
 
 Host *
-    IdentityAgent ~/.ssh/proton-pass-agent.sock
     ServerAliveInterval 60
     ServerAliveCountMax 3

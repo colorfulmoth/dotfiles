@@ -48,10 +48,10 @@ mise run bootstrap
 
 ## Managed SSH config
 
-- `dotfiles/ssh/config` → `~/.ssh/config` (`0600`): includes `~/.ssh/config.d/*.conf` first, then sets `IdentityAgent ~/.ssh/proton-pass-agent.sock` and keepalives under `Host *`. Because OpenSSH uses first-value-wins, local host blocks can override defaults (set `IdentityAgent` explicitly, or `none`, to use another agent).
-- `dotfiles/ssh/config.d/github.conf`: routes `github.com` to `ssh.github.com:443` to avoid port-22 blocks.
+- `dotfiles/ssh/config` → `~/.ssh/config` (`0600`): includes `~/.ssh/config.d/*.conf` first, then sets keepalives under `Host *`. The desktop agent in `SSH_AUTH_SOCK` (GNOME Keyring on Silverblue) stays the default for all hosts unless a host block says otherwise. Because OpenSSH uses first-value-wins, local host blocks can override defaults (set `IdentityAgent` explicitly, or `none`, to use another agent).
+- `dotfiles/ssh/config.d/github.conf`: routes `github.com` to `ssh.github.com:443` to avoid port-22 blocks and selects the Proton Pass agent for that host with `IdentityAgent ~/.ssh/proton-pass-agent.sock`. Add `IdentityFile ~/.ssh/proton-pass/<selector>.pub` plus `IdentitiesOnly yes` there if you want to pin a particular vault key for GitHub.
 - `dotfiles/ssh/config.d/example.conf`: copy to a new filename in `~/.ssh/config.d/` for machine-local hosts.
-- `dotfiles/bashrc` also exports `SSH_AUTH_SOCK=~/.ssh/proton-pass-agent.sock` when the socket exists and `SSH_AUTH_SOCK` is unset.
+- `dotfiles/bashrc` exports `SSH_AUTH_SOCK=~/.ssh/proton-pass-agent.sock` only when no agent socket was provided by the desktop, leaving GNOME Keyring's `/run/user/<uid>/gcr/ssh` as the default on Silverblue. `ssh-add` reads `SSH_AUTH_SOCK` and ignores `IdentityAgent`, so `ssh-add -L` shows the desktop agent's keys; use `SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -L` to inspect the vault keys. Check per-host agent selection with `ssh -G github.com | grep identityagent`.
 
 ## Binding a Git identity
 
@@ -64,8 +64,9 @@ git-ssh-identity <selector> <email> ["Display Name"]
 This helper (from `dotfiles/bashrc.d/git-commands.sh`):
 - Reads `~/.ssh/proton-pass/<selector>.pub` (converting spaces and `/` to `_`).
 - Sets `user.email` (and `user.name` when `"Display Name"` is provided).
-- Configures `gpg.format ssh`, `user.signingkey`, and `commit.gpgsign true`. Add the same public key as a **Signing Key** on GitHub/GitLab if you want Verified badges.
+- Configures `gpg.format ssh`, `user.signingkey`, `commit.gpgsign true`, and `gpg.ssh.program` pointing at `~/.local/bin/ssh-keygen-protonpass`. Add the same public key as a **Signing Key** on GitHub/GitLab if you want Verified badges.
 - Sets `core.sshCommand` with `IdentitiesOnly=yes` targeting the Proton Pass agent socket.
+- `dotfiles/bin/ssh-keygen-protonpass` → `~/.local/bin/ssh-keygen-protonpass` (`0700`): a wrapper that sets `SSH_AUTH_SOCK` to the Proton Pass agent for `ssh-keygen`, which (unlike `ssh`) does not read `IdentityAgent` from ssh config. Git SSH signing therefore works while the desktop agent remains the shell default.
 
 It does **not** rewrite `origin` and does **not** enable tag signing. To sign tags as well:
 

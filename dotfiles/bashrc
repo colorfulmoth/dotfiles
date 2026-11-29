@@ -28,8 +28,10 @@ if command -v starship >/dev/null 2>&1; then
 fi
 
 # Proton Pass CLI keeps its vault session in the desktop Secret Service
-# (KDE Wallet); no session key is stored by this repo.
-# Its standalone SSH agent socket is used when available.
+# (KDE Wallet / GNOME Keyring); no session key is stored by this repo.
+# Only claim SSH_AUTH_SOCK when no desktop agent already provided one:
+# GNOME Keyring sets its own socket, and per-host IdentityAgent entries in
+# ~/.ssh/config select the pass-cli agent where it is actually needed.
 if [ -S "$HOME/.ssh/proton-pass-agent.sock" ] && [ -z "${SSH_AUTH_SOCK:-}" ]; then
   export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
 fi
