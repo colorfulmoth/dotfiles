@@ -34,6 +34,7 @@ git -C ~/.config/mise ls-remote origin HEAD
 
 | Symptom | Fix |
 | --- | --- |
+| Existing `~/.bashrc` or `~/.bash_profile` blocks bootstrap | Re-run with `mise bootstrap --force-dotfiles` to replace default files |
 | Vault session missing | Run `mise exec -- pass-cli login`, then `mise run bootstrap` |
 | Secret Service locked or unavailable | Unlock your desktop session / KDE Wallet and retry (see [ssh-and-secrets.md](ssh-and-secrets.md)) |
 | No agent socket | Run `mise bootstrap services apply` (or `mise bootstrap`) |

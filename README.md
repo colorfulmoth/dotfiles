@@ -10,7 +10,7 @@ Fedora desktop setup driven by [mise](https://mise.jdx.dev). `mise.toml` is the 
 
 ## 1. Fresh machine
 
-Replace `<owner>/<repo>` with your repository (upstream: `colorfulmoth/dotfiles`). Add `--yes` to skip confirmation prompts.
+Fork or clone this repository and replace `<owner>/<repo>` below (upstream: `colorfulmoth/dotfiles`).
 
 ```sh
 curl -fsSL https://mise.run | sh
@@ -21,6 +21,7 @@ mise self-update
 PROTON_PASS_LINUX_KEYRING=dbus mise exec github:protonpass/pass-cli@latest -- pass-cli login
 
 # Clone into ~/.config/mise and apply packages, services, tools, dotfiles, and tasks.
+# Add `--yes` for non-interactive runs, or `--force-dotfiles` to replace default Fedora ~/.bashrc files.
 mise bootstrap --adopt <owner>/<repo>
 ```
 
@@ -31,12 +32,14 @@ No reboot is needed after the first bootstrap.
 Open a new shell so the managed `~/.bashrc` loads, then switch the adopted checkout to SSH (if you plan to push) and bind a Git identity:
 
 ```sh
+ls ~/.ssh/proton-pass   # list available key selectors (use the filename without .pub)
+
 cd ~/.config/mise
 git remote set-url origin git@github.com:<owner>/<repo>.git
-git-ssh-identity <selector> <email> [display-name]
+git-ssh-identity <selector> <email> ["Display Name"]
 ```
 
-`git-ssh-identity` binds a public key selector from `~/.ssh/proton-pass/<selector>.pub`, configures SSH auth through the Proton Pass agent, and enables SSH commit signing (`tag.gpgsign` remains opt-in). See [docs/ssh-and-secrets.md](docs/ssh-and-secrets.md) for details.
+`git-ssh-identity` binds `~/.ssh/proton-pass/<selector>.pub`, configures SSH auth through the Proton Pass agent, and enables SSH commit signing (`tag.gpgsign` remains opt-in). See [docs/ssh-and-secrets.md](docs/ssh-and-secrets.md) for details.
 
 ## Day-to-day commands
 

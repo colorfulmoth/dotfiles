@@ -58,13 +58,13 @@ mise run bootstrap
 Inside any repository (including `~/.config/mise`):
 
 ```sh
-git-ssh-identity <selector> <email> [display-name]
+git-ssh-identity <selector> <email> ["Display Name"]
 ```
 
 This helper (from `dotfiles/bashrc.d/git-commands.sh`):
 - Reads `~/.ssh/proton-pass/<selector>.pub` (converting spaces and `/` to `_`).
-- Sets `user.email` (and `user.name` when `display-name` is provided).
-- Configures `gpg.format ssh`, `user.signingkey`, and `commit.gpgsign true`.
+- Sets `user.email` (and `user.name` when `"Display Name"` is provided).
+- Configures `gpg.format ssh`, `user.signingkey`, and `commit.gpgsign true`. Add the same public key as a **Signing Key** on GitHub/GitLab if you want Verified badges.
 - Sets `core.sshCommand` with `IdentitiesOnly=yes` targeting the Proton Pass agent socket.
 
 It does **not** rewrite `origin` and does **not** enable tag signing. To sign tags as well:

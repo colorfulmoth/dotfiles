@@ -1,5 +1,5 @@
 # Authoritative config for this Fedora desktop setup.
-# After `mise bootstrap --adopt <owner>/<repo>`, this lives at ~/.config/mise/config.toml.
+# After `mise bootstrap --adopt <owner>/<repo>`, this lives at ~/.config/mise/mise.toml.
 # Edit here, then run `mise bootstrap` (or `mise dot apply` for dotfiles-only changes).
 
 [tools]
