@@ -1,4 +1,4 @@
-# ~/.bashrc — managed by mise from <owner>/<repo>.
+# ~/.bashrc — managed by mise from this dotfiles repo.
 # Edit the source in the repo, then run `mise dot apply`.
 
 # Source global definitions.
@@ -29,8 +29,7 @@ fi
 
 # Proton Pass CLI keeps its vault session in the desktop Secret Service
 # (KDE Wallet); no session key is stored by this repo.
-
-# Proton Pass CLI's standalone SSH agent socket.
+# Its standalone SSH agent socket is used when available.
 if [ -S "$HOME/.ssh/proton-pass-agent.sock" ] && [ -z "${SSH_AUTH_SOCK:-}" ]; then
   export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
 fi

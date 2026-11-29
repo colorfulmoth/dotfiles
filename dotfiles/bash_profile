@@ -1,4 +1,4 @@
-# ~/.bash_profile — managed by mise from <owner>/<repo>.
+# ~/.bash_profile — managed by mise from this dotfiles repo.
 # Edit the source in the repo, then run `mise dot apply`.
 
 if [ -f "$HOME/.bashrc" ]; then

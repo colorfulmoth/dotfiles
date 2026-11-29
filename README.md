@@ -1,56 +1,51 @@
-# <owner>/<repo>
+# dotfiles
 
-Home setup for Fedora Cosmic Atomic / Bluefin, driven by [mise](https://mise.jdx.dev).
+Home setup for a Fedora Cosmic Atomic / Bluefin-style host, driven by [mise](https://mise.jdx.dev).
 mise manages the CLI tools, the Flatpak apps (including Steam), the RPM Fusion
 repos, the Proton Pass SSH-agent service, and several layered OS packages
 (`libatomic`, `openssl3-libs`, VS Code, `mesa-va-drivers-freeworld`, and
 `steam-devices`). Node is installed via mise (`lts`) as the runtime for Vite+
-(`viteplus`, the `vp` command). AppImages are not
-managed here — [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) owns
+(`viteplus`, the `vp` command). AppImages are not managed here — [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) owns
 those on each machine.
+
+Replace `<owner>/<repo>` below with your own clone's GitHub owner and repo name.
 
 ## Fresh machine
 
-This repo is private, so the first clone must authenticate over SSH with your
-personal GitHub key. `gh` is not used at all — it stays reserved for work.
+The repo is public, so the first clone works over HTTPS without any login.
+SSH to `github.com:22` is not reliable on every network, so bootstrap starts
+over HTTPS and later switches the remote to SSH. A Proton Pass SSH key and its
+agent are needed for the bootstrap tasks, not for the clone.
 
 ```sh
 curl -fsSL https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
 mise self-update
 
-# One-time: log in to the Proton Pass vault holding your SSH keys.
+# Log in to the Proton Pass vault holding your SSH keys. On KDE Plasma the
+# pass-cli session is stored in the desktop Secret Service (KDE Wallet) and is
+# unlocked by your desktop login; no extra environment variable is needed.
 mise exec github:protonpass/pass-cli@latest -- pass-cli login
 
-# Temporary pass-cli agent, on its own socket, for the initial private clone.
-install -d -m 700 "$HOME/.ssh"
-mise exec github:protonpass/pass-cli@latest -- \
-  pass-cli ssh-agent daemon stop --pid-file "$HOME/.ssh/bootstrap-agent.pid" 2>/dev/null || true
-mise exec github:protonpass/pass-cli@latest -- \
-  pass-cli ssh-agent daemon start \
-  --socket-path "$HOME/.ssh/bootstrap-agent.sock" \
-  --pid-file "$HOME/.ssh/bootstrap-agent.pid"
-export SSH_AUTH_SOCK="$HOME/.ssh/bootstrap-agent.sock"
-
-# Only the personal key is needed for the first clone; bootstrap writes the rest.
-install -d -m 700 "$HOME/.ssh/proton-pass"
-ssh-add -L | grep -m1 ' personal$' > "$HOME/.ssh/proton-pass/personal.pub" || exit 1
-chmod 600 "$HOME/.ssh/proton-pass/personal.pub"
-
-# Clone + bootstrap, forcing only the personal key for this private clone.
-GIT_SSH_COMMAND="ssh -o IdentityAgent='$SSH_AUTH_SOCK' -o IdentitiesOnly=yes -i '$HOME/.ssh/proton-pass/personal.pub'" \
-  mise bootstrap --adopt git@github.com:<owner>/<repo>.git
-
-# Bootstrap installed its own agent service; retire the temporary one.
-mise exec github:protonpass/pass-cli@latest -- \
-  pass-cli ssh-agent daemon stop --pid-file "$HOME/.ssh/bootstrap-agent.pid"
-export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
+# Clone + bootstrap over HTTPS.
+mise bootstrap --adopt <owner>/<repo>
 ```
 
-If `ssh-add -L` is empty right after starting the temporary agent, wait a moment
-for the vault to load, then re-run this block from the top. `--adopt` clones this repository to
-`~/.config/mise` and applies the full bootstrap. Add `--yes` to skip confirmation
-prompts in non-interactive runs.
+If the vault session is missing on a later run, run `pass-cli login` again
+before bootstrapping. `--adopt` clones this repository to `~/.config/mise` and
+applies the full bootstrap. Add `--yes` to skip confirmation prompts in
+non-interactive runs.
+
+The final bootstrap task switches the adopted repo's `origin` from HTTPS to
+`git@github.com:<owner>/<repo>.git`, so later pulls need a working SSH key in
+the Proton Pass agent. Bootstrap installs a managed
+`~/.ssh/config.d/github.conf` that routes GitHub SSH over port 443
+(`ssh.github.com:443`), which avoids timeouts on networks where port 22 is
+blocked.
+
+The managed `~/.ssh/config` already includes `~/.ssh/config.d/*.conf`.
+`github.conf` is repo-managed; other files in `~/.ssh/config.d/` are left alone
+unless explicitly added to the dotfiles config.
 
 ### First boot: the layered-package reboot
 
@@ -78,24 +73,32 @@ Subsequent bootstraps are normal — `mise bootstrap packages status` reports th
 packages as installed once the reboot has happened.
 
 After the first bootstrap (and the reboot above), open a new shell first —
-`git-ssh-identity` is a shell function loaded by `~/.bashrc`:
+`git-ssh-identity` is a shell function loaded by `~/.bashrc`, and the managed
+`~/.bashrc` picks up the Proton Pass agent socket:
 
 ```sh
-pass-cli login                                        # if not already done above
+pass-cli login                                        # if not already logged in
 systemctl --user restart dev.mise.proton-pass-agent.service
 mise run bootstrap                                     # (re)generate every ~/.ssh/proton-pass/*.pub
 cd ~/.config/mise
-git-ssh-identity personal dotfiles@example.com              # bind this repo to the personal key
+git-ssh-identity <selector> you@example.com           # bind this repo to the chosen vault key
 ```
 
-`git-ssh-identity <name> <email>` reads `~/.ssh/proton-pass/<name>.pub` and sets
-`user.signingkey` and a `core.sshCommand` that offers only that key. Spaces and
-slashes in `<name>` become `_` in the filename. Use a different name in work
-repos, e.g. `git-ssh-identity work you@example.com`.
+Bootstrap has already switched `origin` to SSH; `git-ssh-identity` binds that
+remote to the selected key and sets signing. It does not rewrite `origin`.
 
-Copy any host blocks you need into `~/.ssh/config.d/*.conf`. The repo owns only
-the global SSH defaults and the `Include` line, so local host files are never
-overwritten.
+`git-ssh-identity <selector> <email> [display-name]` reads
+`~/.ssh/proton-pass/<selector>.pub` and sets `user.signingkey` and a
+`core.sshCommand` that offers only that key. The optional `display-name` sets
+`user.name`; when omitted, your existing `user.name` is left unchanged. Spaces
+and slashes in `<selector>` become `_` in the filename. Use a different selector
+per identity — the names come from your vault key comments and nothing is
+hardcoded here.
+
+Copy any host blocks you need into `~/.ssh/config.d/*.conf`. The repo owns the
+global SSH defaults, the `Include` line, and the managed `github.conf`; other
+local host files are never overwritten unless explicitly added to the dotfiles
+config.
 
 ## Versions
 
@@ -106,11 +109,16 @@ current versions. Use `mise upgrade` to move one machine forward.
 
 ## Updating an existing machine
 
-First pull the current config into the adopted clone and apply it:
+First pull the current config into the adopted clone and apply it. The adopted
+remote is SSH, so no login is needed — just make sure the Proton Pass agent has
+the key you use (`pass-cli login` if the vault session is missing):
 
 ```sh
 mise bootstrap --update
 ```
+
+If the SSH pull fails with an authentication error, restart the agent and retry:
+`systemctl --user restart dev.mise.proton-pass-agent.service`.
 
 Plain `mise bootstrap` does **not** pull; without `--update` the machine keeps
 using the commit it already has.
@@ -157,7 +165,8 @@ sudo rpm-ostree update --uninstall rpmfusion-free-release --uninstall rpmfusion-
 - `dotfiles/bashrc`, `dotfiles/bash_profile` — copied into `$HOME`.
 - `dotfiles/bashrc.d/` — symlinked file-by-file into `~/.bashrc.d`.
 - `dotfiles/ssh/config` — copied to `~/.ssh/config` (`0600`).
-- `dotfiles/ssh/config.d/example.conf` — a template; other files there are left alone.
+- `dotfiles/ssh/config.d/github.conf` — copied to `~/.ssh/config.d/github.conf` (`0600`); routes GitHub SSH over port 443.
+- `dotfiles/ssh/config.d/example.conf` — a template; other files there are left alone unless explicitly managed.
 
 Machine-local shell extras can go in `~/.bashrc.local` or `~/.bash_profile.local`;
 the managed shell files source them when present.
@@ -170,16 +179,19 @@ on this machine (it generates desktop entries and app metadata for them).
 
 ## Secrets
 
-No private keys, tokens, or passphrase files are stored here. SSH keys live in
-the Proton Pass vault and are exposed by the `dev.mise.proton-pass-agent.service`
-systemd user unit. `~/.ssh/proton-pass/*.pub` are only the public halves, copied
-from the agent so OpenSSH's `IdentitiesOnly` can select one identity; no private
-key is ever written to disk. `PULUMI_CONFIG_PASSPHRASE_FILE` is only a path to a
-local file.
+No private keys, tokens, passphrase files, or vault session keys are stored
+here. SSH private keys live in the Proton Pass vault and are exposed by the
+`dev.mise.proton-pass-agent.service` user unit. The `~/.ssh/proton-pass/*.pub`
+files are only public selectors copied from the agent so OpenSSH's
+`IdentitiesOnly` can select an identity; no private key is ever written to disk.
 
 `pass-cli` keeps its vault session in the desktop Secret Service (KDE Wallet on
 KDE Plasma). The session is unlocked by the desktop login and is never written
-to this repo.
+to this repo. `PULUMI_CONFIG_PASSPHRASE_FILE`, when set, is only a path to a
+local file outside the repo.
+
+The public clone uses no GitHub token, and no token is kept by this setup.
+Later pulls use the Proton Pass SSH agent.
 
 ## Verify
 
@@ -197,10 +209,13 @@ mise run ssh-keys-sync                         # one .pub per agent key
 ls -l ~/.ssh/proton-pass
 SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock" ssh-add -l
 git -C ~/.config/mise config --local core.sshCommand
-git -C ~/.config/mise ls-remote origin HEAD    # authenticates as your-user
+git -C ~/.config/mise remote -v                 # SSH remote switched by bootstrap
 mise bootstrap services status
 systemctl --user status dev.mise.proton-pass-agent.service
 journalctl --user -u dev.mise.proton-pass-agent.service -n 50
 flatpak list --user --columns=application   # expect dev.zed.Zed, it.mijorus.gearlever, com.valvesoftware.Steam, com.slack.Slack, com.google.Chrome
 mise doctor
 ```
+
+A `git ls-remote origin HEAD` through the Proton Pass agent confirms the SSH
+remote works; the expected remote is `git@github.com:<owner>/<repo>.git`.

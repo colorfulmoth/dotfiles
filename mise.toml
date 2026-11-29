@@ -1,11 +1,11 @@
-# Home setup for <owner>/<repo>.
-# After `mise bootstrap --adopt <owner>/<repo>` this file becomes the
-# global config at ~/.config/mise/config.toml.
+# Home setup for a Fedora Atomic host, driven by mise.
+# After `mise bootstrap --adopt <owner>/<repo>` this file becomes the global
+# config at ~/.config/mise/config.toml.
 
 [settings]
 # On Atomic Fedora, let mise layer dnf: packages with rpm-ostree instead of
 # failing on the read-only /usr. Layered packages take effect after a reboot.
-system_packages.ostree = "layer"
+# system_packages.ostree = "layer"
 
 [tools]
 # Node is the runtime Vite+'s vp command needs.
@@ -59,15 +59,9 @@ pre-packages = [
   set -eu
   # The release RPM carries the repo config and keys forward on updates.
   if ! rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null 2>&1; then
-      # --apply-live is refused while another deployment is staged.
-      if ! rpm-ostree status --pending-exit-77 >/dev/null 2>&1; then
-          printf "rpmfusion: reboot to apply the pending deployment, then re-run mise bootstrap\\n" >&2
-          exit 1
-      fi
-      fedora=$(rpm -E %fedora)
-      sudo rpm-ostree install --apply-live \
-          "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${fedora}.noarch.rpm" \
-          "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${fedora}.noarch.rpm"
+      sudo dnf install \
+        https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
+        https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
   fi
   ''',
 ]
@@ -118,7 +112,7 @@ gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 "flatpak-user:it.mijorus.gearlever" = "latest"
 # Steam client; controller support comes from the layered steam-devices above.
 "flatpak-user:com.valvesoftware.Steam" = "latest"
-# Work Flatpaks: Slack and Google Chrome
+# Slack and Google Chrome via Flathub
 "flatpak-user:com.slack.Slack" = "latest"
 "flatpak-user:com.google.Chrome" = "latest"
 
@@ -143,6 +137,7 @@ lsa = "eza -lha --sort=type --git"
 "~/.ssh/config" = { source = "dotfiles/ssh/config", mode = "copy", permissions = "0600" }
 "~/.ssh/config.d" = { permissions = "0700" }
 "~/.ssh/config.d/example.conf" = { source = "dotfiles/ssh/config.d/example.conf", mode = "copy", permissions = "0600" }
+"~/.ssh/config.d/github.conf" = { source = "dotfiles/ssh/config.d/github.conf", mode = "copy", permissions = "0600" }
 
 # Public key selectors are generated from the pass-cli agent, not stored here.
 # Names come from the key comments, so no key name is hardcoded.

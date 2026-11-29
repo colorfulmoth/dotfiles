@@ -1,4 +1,4 @@
-# ~/.ssh/config — managed by mise from <owner>/<repo>.
+# ~/.ssh/config — managed by mise from this dotfiles repo.
 # Do not edit the live file; edit this source in the repo instead.
 # Host-specific entries belong in ~/.ssh/config.d/*.conf (local to each machine).
 
