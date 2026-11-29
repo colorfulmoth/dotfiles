@@ -1,0 +1,4 @@
+# Named environment sets selected via `-E <set>` and persisted with `--save-env`.
+[env_sets]
+fedora = ["fedora", "dev"]
+silverblue = ["silverblue"]

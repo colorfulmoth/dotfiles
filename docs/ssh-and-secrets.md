@@ -2,15 +2,15 @@
 
 ## Proton Pass agent & D-Bus keyring
 
-`mise.toml` declares a user systemd service (`dev.mise.proton-pass-agent.service`) that runs:
+`config.toml` declares a user systemd service (`dev.mise.proton-pass-agent.service`) that runs:
 
 ```sh
 mise exec -- pass-cli ssh-agent start --socket-path ~/.ssh/proton-pass-agent.sock
 ```
 
-`PROTON_PASS_LINUX_KEYRING=dbus` is set in two places in `mise.toml`—`[env]` (for shells, tasks, and `mise exec`) and `[bootstrap.services.proton-pass-agent].environment` (for the generated systemd unit). Keep both in sync; `mise bootstrap` regenerates and applies the unit without manual `systemctl` commands.
+`PROTON_PASS_LINUX_KEYRING=dbus` is set in two places in `config.toml`—`[env]` (for shells, tasks, and `mise exec`) and `[bootstrap.services.proton-pass-agent].environment` (for the generated systemd unit). Keep both in sync; `mise bootstrap` regenerates and applies the unit without manual `systemctl` commands.
 
-On KDE Plasma, `pass-cli` stores its local encryption key in KDE Wallet via the D-Bus Secret Service so the session persists across reboots. If the Secret Service is unavailable or locked, `pass-cli` fails hard instead of falling back to the kernel keyring.
+`pass-cli` stores its local encryption key in the desktop D-Bus Secret Service (KDE Wallet on Plasma, GNOME Keyring on Silverblue) so the session persists across reboots. If the Secret Service is unavailable or locked, `pass-cli` fails hard instead of falling back to the kernel keyring.
 
 Verify the Secret Service is running and unlocked:
 

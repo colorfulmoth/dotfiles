@@ -1,0 +1,30 @@
+# Development CLI toolchain (customize or remove for your machine).
+# Loaded automatically on standard Fedora (`-E fedora` via miserc.toml), or on
+# demand inside a Silverblue Toolbx/Distrobox container (`mise -E dev install`).
+
+[tools]
+# Node is kept on LTS for Vite+ (`vp`).
+node = "lts"
+go = "latest"
+python = "latest"
+ruby = "latest"
+deno = "latest"
+neovim = "latest"
+ripgrep = "latest"
+fd = "latest"
+bat = "latest"
+gh = "latest"
+glab = "latest"
+aws-cli = "latest"
+gcloud = "latest"
+wrangler = "latest"
+cloudflared = "latest"
+pulumi = "latest"
+infisical = "latest"
+podlet = "latest"
+viteplus = "latest"
+typst = "latest"
+codegraph = "latest"
+antigravity-cli = "latest"
+claude-code = "latest"
+opencode = "latest"

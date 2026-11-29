@@ -1,0 +1,11 @@
+# Fedora Silverblue (immutable / pure base system) overlay.
+# Selected via: mise -E silverblue bootstrap --adopt <owner>/<repo> --save-env
+# No RPMs are layered; dev toolchains live in Toolbx/Distrobox (`mise -E dev install`).
+
+[settings]
+# Guardrail: fail rather than layering if a `dnf:` package is ever accidentally added.
+system_packages.ostree = "error"
+
+[bootstrap.packages]
+# VS Code via Flathub instead of layering the RPM.
+"flatpak-user:com.visualstudio.code" = "latest"

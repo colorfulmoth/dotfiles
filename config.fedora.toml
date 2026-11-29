@@ -1,0 +1,55 @@
+# Standard Fedora (mutable / dnf) overlay.
+# Selected via: mise -E fedora bootstrap --adopt <owner>/<repo> --save-env
+
+[bootstrap.hooks]
+pre-packages = [
+    '''
+  set -eu
+  # Install RPM Fusion release RPMs if missing; they carry config and keys across upgrades.
+  if ! rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null 2>&1; then
+      sudo dnf install \
+        https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
+        https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
+  fi
+  ''',
+]
+
+# Ship the public key locally and reference it from the repo file, so the VS Code
+# repo works even when remote gpgkey URLs are unavailable.
+[bootstrap.files."/etc/pki/rpm-gpg/microsoft.asc"]
+source = "files/microsoft.asc"
+owner = "root"
+group = "root"
+mode = "0644"
+phase = "pre-packages"
+os = "linux"
+
+[bootstrap.files."/etc/yum.repos.d/vscode.repo"]
+owner = "root"
+group = "root"
+mode = "0644"
+phase = "pre-packages"
+os = "linux"
+content = """
+[code]
+name=Visual Studio Code
+baseurl=https://packages.microsoft.com/yumrepos/vscode
+enabled=1
+autorefresh=1
+type=rpm-md
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
+"""
+
+[bootstrap.packages]
+# --- Core / runtime dependencies ---
+# mise-managed Node links against libatomic; VS Code needs openssl3-libs on newer OpenSSL.
+"dnf:libatomic" = "latest"
+"dnf:openssl3-libs" = "latest"
+
+# --- Hardware-specific (AMD VA-API codecs via RPM Fusion — swap/remove for Intel or NVIDIA) ---
+"dnf:mesa-va-drivers-freeworld" = "latest"
+
+# --- Personal RPM apps (customize or remove for your machine) ---
+"dnf:code" = "latest"
+"dnf:steam-devices" = "latest"
