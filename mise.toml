@@ -52,18 +52,18 @@ pre-packages = [
   'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo',
   '''
   set -eu
-  # Refresh remote metadata and existing packages before installing anything.
-  flatpak update --user --assumeyes
-  sudo dnf update --assumeyes
-  ''',
-  '''
-  set -eu
   # The release RPM carries the repo config and keys forward on system upgrades.
   if ! rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null 2>&1; then
       sudo dnf install \
         https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
         https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
   fi
+  ''',
+  '''
+  set -eu
+  # Refresh remote metadata and existing packages before installing anything.
+  flatpak update --user --assumeyes
+  sudo dnf update --assumeyes
   ''',
 ]
 

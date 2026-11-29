@@ -49,10 +49,10 @@ unless explicitly added to the dotfiles config.
 
 ### Packages
 
-A `pre-packages` hook adds Flathub at user scope, then runs `flatpak update` and
-`sudo dnf update` so both remotes have fresh metadata before packages are
-installed. A following hook installs the RPM Fusion release RPMs by URL if they
-are missing; it needs `sudo` on first run. The remaining packages are installed
+A `pre-packages` hook adds Flathub at user scope, then installs the RPM Fusion
+release RPMs by URL if they are missing; that step needs `sudo` on first run. A
+final hook runs `flatpak update` and `sudo dnf update` so all remotes have fresh
+metadata before packages are installed. The remaining packages are installed
 with `dnf` and Flatpak, so no reboot is needed.
 
 After the first bootstrap, open a new shell first —
@@ -134,7 +134,7 @@ sudo dnf install \
 
 ## What is managed
 
-- `mise.toml` — tools, the pre-package hooks (Flathub remote, metadata refresh, RPM Fusion release RPMs), the `libatomic`,
+- `mise.toml` — tools, the pre-package hooks (Flathub remote, RPM Fusion release RPMs, metadata refresh), the `libatomic`,
   `openssl3-libs`, VS Code, `mesa-va-drivers-freeworld`, and `steam-devices`
   packages via dnf (plus the VS Code repo definition), Zed, Gear Lever, Steam,
   Slack, and Google Chrome via Flathub, the Proton Pass SSH-agent user service,
