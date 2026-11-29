@@ -11,7 +11,5 @@ git-ssh-identity () {
     git config user.email "$email"
     git config gpg.format ssh
     git config user.signingkey "$(cat "$pub")"
-    git config commit.gpgsign true
-    git config tag.gpgsign true
     git config core.sshCommand "ssh -o IdentityAgent=\"$HOME/.ssh/proton-pass-agent.sock\" -o IdentitiesOnly=yes -i \"$pub\""
 }

@@ -85,7 +85,7 @@ git-ssh-identity <selector> you@example.com           # bind this repo to the ch
 ```
 
 Bootstrap has already switched `origin` to SSH; `git-ssh-identity` binds that
-remote to the selected key and sets signing. It does not rewrite `origin`.
+remote to the selected key and prepares SSH signing. It does not rewrite `origin`.
 
 `git-ssh-identity <selector> <email> [display-name]` reads
 `~/.ssh/proton-pass/<selector>.pub` and sets `user.signingkey` and a
@@ -93,7 +93,8 @@ remote to the selected key and sets signing. It does not rewrite `origin`.
 `user.name`; when omitted, your existing `user.name` is left unchanged. Spaces
 and slashes in `<selector>` become `_` in the filename. Use a different selector
 per identity — the names come from your vault key comments and nothing is
-hardcoded here.
+hardcoded here. Enable `commit.gpgsign` and `tag.gpgsign` yourself if you want
+signed commits; the helper does not turn signing on for you.
 
 Copy any host blocks you need into `~/.ssh/config.d/*.conf`. The repo owns the
 global SSH defaults, the `Include` line, and the managed `github.conf`; other
