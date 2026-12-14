@@ -64,9 +64,10 @@ git-ssh-identity <selector> <email> ["Display Name"]
 This helper (from `dotfiles/bashrc.d/git-commands.sh`):
 - Reads `~/.ssh/proton-pass/<selector>.pub` (converting spaces and `/` to `_`).
 - Sets `user.email` (and `user.name` when `"Display Name"` is provided).
-- Configures `gpg.format ssh`, `user.signingkey`, `commit.gpgsign true`, and `gpg.ssh.program` pointing at `~/.local/bin/ssh-keygen-protonpass`. Add the same public key as a **Signing Key** on GitHub/GitLab if you want Verified badges.
+- Configures `gpg.format ssh`, `user.signingkey`, `commit.gpgsign true`, and `gpg.ssh.program` pointing at `~/.ssh/ssh-keygen-protonpass`. Add the same public key as a **Signing Key** on GitHub/GitLab if you want Verified badges.
 - Sets `core.sshCommand` with `IdentitiesOnly=yes` targeting the Proton Pass agent socket.
-- `dotfiles/bin/ssh-keygen-protonpass` → `~/.local/bin/ssh-keygen-protonpass` (`0700`): a wrapper that sets `SSH_AUTH_SOCK` to the Proton Pass agent for `ssh-keygen`, which (unlike `ssh`) does not read `IdentityAgent` from ssh config. Git SSH signing therefore works while the desktop agent remains the shell default.
+- Stores both paths **unexpanded** (`~/.ssh/ssh-keygen-protonpass`, `$HOME/.ssh/...`). A repo's `.git/config` is shared with any devcontainer that mounts the checkout, where `$HOME` is different (`/home/node`) and only `~/.ssh` is mounted; absolute host paths there fail with "Identity file … not accessible" and `Permission denied (publickey)`. Git expands `~` in `gpg.ssh.program` but not `$HOME`, and runs `core.sshCommand` through a shell, so the two use different forms. Re-run `git-ssh-identity` in each repo bound before this change.
+- `dotfiles/bin/ssh-keygen-protonpass` → `~/.ssh/ssh-keygen-protonpass` (`0700`; also kept at `~/.local/bin/` for repos not yet re-bound): a wrapper that sets `SSH_AUTH_SOCK` to the Proton Pass agent for `ssh-keygen`, which (unlike `ssh`) does not read `IdentityAgent` from ssh config. Git SSH signing therefore works while the desktop agent remains the shell default.
 - To verify signatures locally, put `<email> <public key>` in a file (e.g. `~/.config/git/allowed_signers`) and run `git config gpg.ssh.allowedSignersFile ~/.config/git/allowed_signers`; `git log --show-signature` then reports `Good signature`.
 
 It does **not** rewrite `origin` and does **not** enable tag signing. To sign tags as well:

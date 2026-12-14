@@ -11,7 +11,10 @@ git-ssh-identity () {
     git config user.email "$email"
     git config gpg.format ssh
     git config user.signingkey "$(cat "$pub")"
-    git config gpg.ssh.program "$HOME/.local/bin/ssh-keygen-protonpass"
-    git config core.sshCommand "ssh -o IdentityAgent=\"$HOME/.ssh/proton-pass-agent.sock\" -o IdentitiesOnly=yes -i \"$pub\""
+    # Stored unexpanded on purpose: a repo's .git/config is shared with any devcontainer that
+    # mounts the checkout, where $HOME differs. Git expands "~" in gpg.ssh.program, and runs
+    # core.sshCommand through a shell, so "$HOME" expands there at run time. Never write absolute paths.
+    git config gpg.ssh.program '~/.ssh/ssh-keygen-protonpass'
+    git config core.sshCommand 'ssh -o IdentityAgent="$HOME/.ssh/proton-pass-agent.sock" -o IdentitiesOnly=yes -i "$HOME/.ssh/proton-pass/'"$(basename "$pub")"'"'
     git config commit.gpgsign true
 }

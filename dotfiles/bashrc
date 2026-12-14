@@ -47,14 +47,6 @@ if [ -d "$HOME/.bashrc.d" ]; then
   unset rc
 fi
 
-# Optional vendor/tool hooks — only sourced when present on this machine.
-if [ -f "$HOME/.cargo/env" ]; then
-  . "$HOME/.cargo/env"
-fi
-if [ -f "$HOME/.config/vite-plus/env" ]; then
-  . "$HOME/.config/vite-plus/env"
-fi
-
 # Machine-local extras, sourced last so local overrides always win.
 if [ -f "$HOME/.bashrc.local" ]; then
   . "$HOME/.bashrc.local"

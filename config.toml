@@ -8,6 +8,11 @@
 # --- Core host tools (used by dotfiles, aliases, and the Proton Pass SSH agent) ---
 starship = "latest"
 eza = "latest"
+fd = "latest"
+ripgrep = "latest"
+bat = "latest"
+neovim = "latest"
+topgrade = "latest"
 
 # Core: Proton Pass CLI (installed from GitHub release binaries).
 [tools."github:protonpass/pass-cli"]
@@ -69,6 +74,9 @@ lsa = "eza -lha --sort=type --git"
 "~/.bash_profile" = { source = "dotfiles/bash_profile", mode = "copy" }
 "~/.bashrc.d" = { source = "dotfiles/bashrc.d", mode = "symlink-each" }
 "~/.local/bin/ssh-keygen-protonpass" = { source = "dotfiles/bin/ssh-keygen-protonpass", mode = "copy", permissions = "0700" }
+# Same wrapper under ~/.ssh, which the devcontainer bind-mounts (~/.local/bin is not). git-ssh-identity
+# points gpg.ssh.program here. Drop the ~/.local/bin copy once every repo has been re-bound.
+"~/.ssh/ssh-keygen-protonpass" = { source = "dotfiles/bin/ssh-keygen-protonpass", mode = "copy", permissions = "0700" }
 "~/.ssh" = { permissions = "0700" }
 "~/.ssh/proton-pass" = { permissions = "0700" }
 "~/.ssh/config" = { source = "dotfiles/ssh/config", mode = "copy", permissions = "0600" }
